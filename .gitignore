@@ -1,0 +1,15 @@
+node_modules
+.next
+out
+build
+*.tsbuildinfo
+next-env.d.ts
+
+# entorno y datos locales
+.env
+.env.local
+.pgdata
+uploads
+
+npm-debug.log*
+.DS_Store
