@@ -29,7 +29,7 @@ export async function setupAction(form: FormData) {
   const siteName = str(form, "siteName");
   if (!EMAIL_RE.test(email)) redirect(flashUrl("/setup", "error", "Email no válido"));
   if (!isValidUsername(username)) redirect(flashUrl("/setup", "error", "Usuario no válido (3-32 caracteres: minúsculas, números y guiones)"));
-  if (password.length < 10) redirect(flashUrl("/setup", "error", "La contraseña debe tener al menos 10 caracteres"));
+  if (password.length < 9) redirect(flashUrl("/setup", "error", "La contraseña debe tener al menos 9 caracteres"));
 
   const user = await db.user.create({
     data: { email, username, name: username, passwordHash: await hashPassword(password), role: "ADMIN", emailVerified: new Date() },

@@ -26,8 +26,8 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
         <Field label="Usuario" help="Minúsculas, números y guiones.">
           <input name="username" required className="input" pattern="[a-z0-9\-]{3,32}" autoComplete="username" />
         </Field>
-        <Field label="Contraseña" help="Mínimo 10 caracteres.">
-          <input name="password" type="password" required minLength={10} className="input" autoComplete="new-password" />
+        <Field label="Contraseña" help="Mínimo 9 caracteres.">
+          <input name="password" type="password" required minLength={9} className="input" autoComplete="new-password" />
         </Field>
         <SubmitButton className="btn-primary w-full" pendingText="Creando…">
           Crear administrador
