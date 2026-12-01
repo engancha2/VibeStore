@@ -71,6 +71,22 @@ DELETE /api/v1/apps/{slug}          Borrar (si no tiene ventas)
 POST   /api/v1/apps/{slug}/sync     Re-sincronizar releases y ${MANIFEST_FILE} desde GitHub
 POST   /api/v1/apps/{slug}/submit   Publicar / enviar a revisión
 POST   /api/v1/uploads              Subir imagen
+GET    /api/v1/storage              Plan de almacenamiento, espacio usado y si puede subir binarios
+POST   /api/v1/files                Reservar subida directa de un binario → URL firmada
+POST   /api/v1/files/{id}/complete  Confirmar que el binario se subió
+POST   /api/v1/apps/{slug}/releases Crear una versión con binarios subidos
+
+## Subida directa de binarios (sin GitHub)
+Para usuarios con plan de almacenamiento (ver ${base}/dashboard/storage). Comprueba antes GET /api/v1/storage → canUpload.
+1. POST /api/v1/files  {"name":"miapp-1.0.0.apk","size":12345678,"contentType":"application/vnd.android.package-archive"}
+   → {"file":{"id":"..."},"upload":{"method":"PUT","url":"https://..."}}
+2. Sube el archivo tal cual:  curl -X PUT -T miapp-1.0.0.apk "<upload.url>"   (la URL caduca en 1 hora)
+3. POST /api/v1/files/{id}/complete
+4. Repite 1-3 por cada binario y crea la versión:
+   POST /api/v1/apps/{slug}/releases {"tag":"v1.0.0","notes":"Novedades en markdown","files":["<id1>","<id2>"]}
+   La plataforma se detecta por la extensión; si no, envía {"id":"...","platform":"windows","arch":"x64"}.
+Errores: 402 = sin plan o sin espacio, 422 = formato/tamaño no válido. Extensiones: .apk .ipa .exe .msi .msix .appx .dmg .pkg
+.AppImage .deb .rpm .flatpak .snap .zip .tar.gz .tgz .tar.xz .7z
 
 ## Campos de la ficha (POST/PATCH)
 name         string 2-60 (obligatorio al crear)

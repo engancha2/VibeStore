@@ -61,7 +61,43 @@ exactas de callback/webhook para copiar y pegar.
 | **Discord** | Avisos de nuevas apps, ventas y usuarios | Ajustes del canal → Integraciones → Webhooks |
 | **Analítica** | Umami / Plausible | URL de tu script |
 
-Cada integración tiene botón **Probar conexión** (GitHub, Resend, Stripe y Discord).
+| **Almacenamiento (R2 / Wasabi)** | Subida directa de binarios para usuarios con plan (sin GitHub) | Ver abajo |
+
+Cada integración tiene botón **Probar conexión** (GitHub, Resend, Stripe, Almacenamiento y Discord).
+
+### Almacenamiento para la subida directa (planes de pago)
+
+Los usuarios con plan (por defecto **Básico 5 €/mes · 10 GB** y **Pro 10 €/mes · 500 GB**, editables en
+**Admin → Planes**) suben sus `.apk`, `.exe`, `.dmg`… directamente al bucket desde el navegador o con su IA.
+El bucket debe ser **privado**: las descargas se sirven con enlaces firmados de 10 minutos.
+
+**Cloudflare R2** (recomendado: las descargas no tienen coste de salida)
+1. R2 → *Create bucket* (p. ej. `vibestore-apps`).
+2. R2 → *Manage API tokens* → *Create API token* con permiso **Object Read & Write** sobre ese bucket.
+3. En la integración: Endpoint `https://<ACCOUNT_ID>.r2.cloudflarestorage.com`, Región `auto`, Bucket, Access key ID y Secret.
+
+**Wasabi**
+1. Crea el bucket en la región que quieras (p. ej. `eu-central-1`).
+2. *Access Keys* → crea una clave (mejor con una política limitada a ese bucket).
+3. Endpoint `https://s3.<región>.wasabisys.com` (p. ej. `https://s3.eu-central-1.wasabisys.com`), Región `eu-central-1`.
+
+Pulsa **Probar conexión**: comprueba el bucket y **configura CORS** automáticamente para tu dominio (necesario
+para subir desde el navegador). Si tu proveedor no lo permite por API, añade a mano una regla CORS que permita
+`PUT, GET, HEAD` desde `https://TU-DOMINIO` con cualquier cabecera.
+
+### Stripe: suscripciones
+
+- En el webhook añade también los eventos `customer.subscription.created`, `customer.subscription.updated`
+  y `customer.subscription.deleted` (la página de integraciones muestra la lista completa).
+- Activa el **portal de cliente** (Stripe → Settings → Billing → Customer portal) para que los usuarios puedan
+  cambiar la tarjeta, ver facturas y cancelar.
+- Los productos y precios mensuales de cada plan se crean solos en Stripe la primera vez que alguien lo contrata.
+
+### Impagos
+
+Si un usuario deja de pagar: sus descargas siguen **30 días**; después sus apps que solo se descargan desde la
+tienda se **ocultan**, y a los **90 días** se borran los archivos. Si renueva antes, todo vuelve a publicarse.
+El mantenimiento corre solo cada 6 horas (y puedes lanzarlo a mano en **Admin → Planes**).
 También puedes definirlas con variables de entorno (`GITHUB_CLIENT_ID`, `RESEND_API_KEY`, `STRIPE_SECRET_KEY`…,
 ver `.env.example`); lo guardado en el panel tiene prioridad.
 

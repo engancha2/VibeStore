@@ -65,7 +65,7 @@ export type IntegrationDef = {
   fields: FieldDef[];
 };
 
-export type IntegrationId = "github" | "google" | "resend" | "stripe" | "discord" | "analytics";
+export type IntegrationId = "github" | "google" | "resend" | "stripe" | "storage" | "discord" | "analytics";
 
 export const INTEGRATIONS: IntegrationDef[] = [
   {
@@ -133,6 +133,27 @@ export const INTEGRATIONS: IntegrationDef[] = [
         env: "STRIPE_WEBHOOK_SECRET",
         placeholder: "whsec_...",
       },
+    ],
+  },
+  {
+    id: "storage",
+    name: "Almacenamiento (Cloudflare R2 / Wasabi)",
+    description:
+      "Bucket S3 donde se guardan los binarios que los usuarios con plan suben directamente (sin GitHub). Funciona con Cloudflare R2, Wasabi o cualquier S3. El bucket debe ser privado: las descargas se sirven con enlaces firmados temporales.",
+    docsUrl: "https://developers.cloudflare.com/r2/api/s3/tokens/",
+    docsLabel: "Crear token de R2",
+    fields: [
+      {
+        key: "endpoint",
+        label: "Endpoint S3",
+        env: "S3_ENDPOINT",
+        placeholder: "https://<account-id>.r2.cloudflarestorage.com",
+        help: "R2: https://<ACCOUNT_ID>.r2.cloudflarestorage.com · Wasabi: https://s3.<región>.wasabisys.com (p. ej. s3.eu-central-1.wasabisys.com)",
+      },
+      { key: "region", label: "Región", env: "S3_REGION", placeholder: "auto", help: "R2: auto · Wasabi: la de tu bucket (p. ej. eu-central-1)" },
+      { key: "bucket", label: "Bucket", env: "S3_BUCKET", placeholder: "vibestore-apps" },
+      { key: "accessKeyId", label: "Access key ID", env: "S3_ACCESS_KEY_ID" },
+      { key: "secretAccessKey", label: "Secret access key", secret: true, env: "S3_SECRET_ACCESS_KEY" },
     ],
   },
   {

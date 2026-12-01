@@ -5,6 +5,7 @@ import { Download, ExternalLink, Globe, Lock, Pencil, ShoppingCart, Star } from 
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { canDownload } from "@/lib/apps";
+import { canServeStoredFiles } from "@/lib/billing";
 import { appCardSelect } from "@/lib/catalog";
 import { APP_STATUS_LABEL, builtWithLabel, platformLabel, PLATFORMS } from "@/lib/constants";
 import { formatBytes, formatDate, formatNumber, formatPrice, timeAgo } from "@/lib/utils";
@@ -67,11 +68,15 @@ export default async function AppPage({ params, searchParams }: Props) {
     }),
   ]);
 
-  const latest = app.releases.find((r) => !r.prerelease && r.assets.length) ?? app.releases.find((r) => r.assets.length) ?? app.releases[0];
+  // Binarios subidos a la tienda: solo si el plan del dev está activo o en periodo de gracia
+  const hasStored = app.releases.some((r) => r.assets.some((a) => a.fileId));
+  const storedOk = hasStored ? await canServeStoredFiles(app.ownerId) : true;
+  const releases = app.releases.map((r) => ({ ...r, assets: r.assets.filter((a) => !a.fileId || storedOk) }));
+  const latest = releases.find((r) => !r.prerelease && r.assets.length) ?? releases.find((r) => r.assets.length) ?? releases[0];
   const assetsByPlatform = PLATFORMS.map((p) => ({ ...p, assets: latest?.assets.filter((a) => a.platform === p.id) ?? [] })).filter(
     (g) => g.assets.length,
   );
-  const latestSize = latest?.assets.reduce((m, a) => Math.max(m, a.size), 0) ?? 0;
+  const latestSize = latest?.assets.reduce((m, a) => Math.max(m, Number(a.size)), 0) ?? 0;
   const isPaid = app.priceCents > 0;
   const canReview = user && !isOwner && allowed;
   const histTotal = histogram.reduce((s, h) => s + h._count, 0);

@@ -41,8 +41,16 @@ export async function syncAppFromGitHub(appId: string): Promise<SyncResult> {
     let assetCount = 0;
     const detected = new Set<string>();
     const keepTags: string[] = [];
+    // Las versiones subidas directamente a la tienda no se tocan
+    const uploadTags = new Set(
+      (await db.release.findMany({ where: { appId, source: "upload" }, select: { tag: true } })).map((r) => r.tag),
+    );
 
     for (const r of releases) {
+      if (uploadTags.has(r.tag_name)) {
+        warnings.push(`La release ${r.tag_name} de GitHub se ignora: ya existe una versión subida con ese nombre.`);
+        continue;
+      }
       keepTags.push(r.tag_name);
       const release = await db.release.upsert({
         where: { appId_tag: { appId, tag: r.tag_name } },
@@ -78,7 +86,7 @@ export async function syncAppFromGitHub(appId: string): Promise<SyncResult> {
             githubAssetId: String(a.id),
             platform: d.platform,
             arch: d.arch,
-            size: a.size,
+            size: BigInt(a.size),
             contentType: a.content_type,
             downloadUrl: a.browser_download_url,
           },
@@ -86,7 +94,7 @@ export async function syncAppFromGitHub(appId: string): Promise<SyncResult> {
             githubAssetId: String(a.id),
             platform: d.platform,
             arch: d.arch,
-            size: a.size,
+            size: BigInt(a.size),
             contentType: a.content_type,
             downloadUrl: a.browser_download_url,
           },
@@ -94,7 +102,7 @@ export async function syncAppFromGitHub(appId: string): Promise<SyncResult> {
       }
       await db.releaseAsset.deleteMany({ where: { releaseId: release.id, name: { notIn: keepAssets } } });
     }
-    await db.release.deleteMany({ where: { appId, tag: { notIn: keepTags } } });
+    await db.release.deleteMany({ where: { appId, source: "github", tag: { notIn: keepTags } } });
 
     if (releases.length === 0) warnings.push("El repo no tiene releases publicadas todavía.");
     else if (assetCount === 0)

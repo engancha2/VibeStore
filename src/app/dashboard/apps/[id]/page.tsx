@@ -21,6 +21,10 @@ import { AppIcon } from "@/components/AppIcon";
 import { GithubIcon, PlatformIcon } from "@/components/icons";
 import { Field, Flash, Notice, StatusBadge } from "@/components/ui";
 import { SubmitButton } from "@/components/client";
+import { UploadRelease } from "@/components/UploadRelease";
+import { formatGB, getPlanState } from "@/lib/billing";
+import { storageEnabled } from "@/lib/s3";
+import { deleteUploadedReleaseAction } from "@/app/actions/storage";
 
 export const metadata = { title: "Editar app" };
 
@@ -39,11 +43,16 @@ export default async function EditAppPage({ params, searchParams }: Props) {
     },
   });
   if (!app || (app.ownerId !== user.id && user.role !== "ADMIN")) notFound();
-  const [categories, github, site] = await Promise.all([
+  const owner = app.ownerId === user.id ? user : await db.user.findUniqueOrThrow({ where: { id: app.ownerId } });
+  const [categories, github, site, plan, storageOn] = await Promise.all([
     db.category.findMany({ orderBy: { order: "asc" } }),
     getUserGithubAccount(app.ownerId),
     getSiteSettings(),
+    getPlanState(owner),
+    storageEnabled(),
   ]);
+  const lastTag = app.releases[0]?.tag;
+  const suggestedTag = lastTag?.match(/^(v?\d+\.\d+\.)(\d+)$/) ? lastTag.replace(/(\d+)$/, (n) => String(Number(n) + 1)) : "v1.0.0";
 
   const isPublic = app.status === "PUBLISHED";
   const canSubmit = app.status === "DRAFT" || app.status === "REJECTED" || app.status === "HIDDEN";
@@ -241,7 +250,7 @@ export default async function EditAppPage({ params, searchParams }: Props) {
       <section id="releases" className="card scroll-mt-24 space-y-5 p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold text-white">Descargas (GitHub Releases)</h2>
+            <h2 className="text-lg font-bold text-white">Versiones y descargas</h2>
             <p className="text-xs text-zinc-500">
               {app.githubOwner ? (
                 <>
@@ -250,7 +259,7 @@ export default async function EditAppPage({ params, searchParams }: Props) {
                   {app.lastSyncedAt ? timeAgo(app.lastSyncedAt) : "nunca"}
                 </>
               ) : (
-                "Conecta un repositorio en la ficha para servir descargas."
+                "Conecta un repo de GitHub en la ficha o sube los binarios directamente."
               )}
             </p>
           </div>
@@ -268,11 +277,30 @@ export default async function EditAppPage({ params, searchParams }: Props) {
           <div className="space-y-3">
             {app.releases.map((r) => (
               <div key={r.id} className="rounded-xl border border-line p-4">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-semibold text-zinc-100">
-                    {r.tag} {r.prerelease && <span className="badge ml-1 bg-amber-500/15 text-amber-300">pre-release</span>}
+                    {r.tag}{" "}
+                    {r.source === "upload" ? (
+                      <span className="badge ml-1 bg-violet-500/15 text-violet-200">subida</span>
+                    ) : (
+                      <span className="badge ml-1 bg-zinc-500/15 text-zinc-300">GitHub</span>
+                    )}
+                    {r.prerelease && <span className="badge ml-1 bg-amber-500/15 text-amber-300">pre-release</span>}
                   </span>
-                  <span className="text-xs text-zinc-500">{formatDate(r.publishedAt)}</span>
+                  <span className="flex items-center gap-3 text-xs text-zinc-500">
+                    {formatDate(r.publishedAt)}
+                    {r.source === "upload" && (
+                      <form action={deleteUploadedReleaseAction.bind(null, app.id, r.id)}>
+                        <SubmitButton
+                          className="btn-ghost btn-sm text-red-300"
+                          confirm={`¿Borrar la versión ${r.tag} y sus archivos? Se liberará el espacio.`}
+                          pendingText="…"
+                        >
+                          <Trash className="size-3.5" />
+                        </SubmitButton>
+                      </form>
+                    )}
+                  </span>
                 </div>
                 {r.assets.length ? (
                   <ul className="mt-2 space-y-1 text-sm">
@@ -311,6 +339,37 @@ export default async function EditAppPage({ params, searchParams }: Props) {
             Ver formato
           </Link>
         </p>
+      </section>
+
+      {/* Subida directa (planes de almacenamiento) */}
+      <section id="subir" className="card scroll-mt-24 space-y-5 p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-bold text-white">Subir versión directamente</h2>
+            <p className="text-xs text-zinc-500">Sube tus .apk, .exe, .msi, .dmg, .AppImage… sin pasar por GitHub.</p>
+          </div>
+          {plan.active && !plan.unlimited && plan.sub && (
+            <Link href="/dashboard/storage" className="text-xs text-zinc-400 hover:text-white">
+              Plan {plan.sub.plan.name}: {formatGB(plan.usedBytes)} de {formatGB(plan.quotaBytes)}
+            </Link>
+          )}
+        </div>
+        {!storageOn ? (
+          <Notice tone="warn">La subida directa aún no está disponible en la tienda (el administrador debe configurar el almacenamiento).</Notice>
+        ) : plan.active ? (
+          <UploadRelease appId={app.id} suggestedTag={suggestedTag} maxFileBytes={Number(plan.maxFileBytes)} />
+        ) : (
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-violet-500/30 bg-violet-500/5 p-4">
+            <p className="text-sm text-zinc-300">
+              {plan.inGrace
+                ? `Tu plan ha vencido: tus descargas siguen activas hasta el ${formatDate(plan.graceEndsAt)}. Renuévalo para subir versiones nuevas.`
+                : "Con un plan de almacenamiento puedes subir los binarios directamente a la tienda."}
+            </p>
+            <Link href="/dashboard/storage" className="btn-primary btn-sm">
+              Ver planes
+            </Link>
+          </div>
+        )}
       </section>
 
       {/* Zona peligrosa */}

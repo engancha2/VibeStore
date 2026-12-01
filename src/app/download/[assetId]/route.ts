@@ -3,6 +3,8 @@ import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { canDownload } from "@/lib/apps";
 import { signedAssetUrl, tokenForUser } from "@/lib/github";
+import { getStorage, presignDownload } from "@/lib/s3";
+import { canServeStoredFiles } from "@/lib/billing";
 import { flashUrl } from "@/lib/utils";
 
 /** Descarga un binario: comprueba acceso (apps de pago), cuenta la descarga y redirige a GitHub */
@@ -23,7 +25,18 @@ export async function GET(_req: Request, ctx: { params: Promise<{ assetId: strin
   }
 
   let target = asset.downloadUrl;
-  if (app.githubPrivate && app.githubOwner && app.githubRepo && asset.githubAssetId) {
+  if (asset.fileId) {
+    // Binario subido directamente a la tienda (R2 / Wasabi)
+    const file = await db.storedFile.findUnique({ where: { id: asset.fileId } });
+    const storage = await getStorage();
+    if (!file || !storage) return new Response("Archivo no disponible", { status: 404 });
+    if (!(await canServeStoredFiles(app.ownerId))) {
+      return new Response("Esta descarga no está disponible temporalmente: el plan de almacenamiento del desarrollador ha vencido.", {
+        status: 410,
+      });
+    }
+    target = await presignDownload(storage, file.key, file.name);
+  } else if (app.githubPrivate && app.githubOwner && app.githubRepo && asset.githubAssetId) {
     const token = await tokenForUser(app.ownerId);
     const signed = token ? await signedAssetUrl(app.githubOwner, app.githubRepo, asset.githubAssetId, token) : null;
     if (!signed) {

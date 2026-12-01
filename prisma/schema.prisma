@@ -43,16 +43,72 @@ model User {
   banned               Boolean   @default(false)
   stripeAccountId      String?
   stripeChargesEnabled Boolean   @default(false)
+  stripeCustomerId     String?
   createdAt            DateTime  @default(now())
   updatedAt            DateTime  @updatedAt
 
-  accounts  Account[]
-  sessions  Session[]
-  apps      App[]
-  reviews   Review[]
-  purchases Purchase[]
-  apiKeys   ApiKey[]
-  downloads Download[]
+  accounts     Account[]
+  sessions     Session[]
+  apps         App[]
+  reviews      Review[]
+  purchases    Purchase[]
+  apiKeys      ApiKey[]
+  downloads    Download[]
+  subscription Subscription?
+  files        StoredFile[]
+}
+
+/// Planes de almacenamiento para subir binarios directamente (sin GitHub)
+model Plan {
+  id            String         @id @default(cuid())
+  name          String
+  description   String?
+  priceCents    Int
+  currency      String         @default("eur")
+  storageBytes  BigInt
+  maxFileBytes  BigInt
+  active        Boolean        @default(true)
+  order         Int            @default(0)
+  /// Producto/precio creados en Stripe (se regeneran si cambia el precio)
+  stripeProductId String?
+  stripePriceId   String?
+  stripePriceKey  String?
+  createdAt     DateTime       @default(now())
+  subscriptions Subscription[]
+}
+
+/// Suscripción de un usuario a un plan. provider: stripe | dev | manual
+model Subscription {
+  id                   String    @id @default(cuid())
+  userId               String    @unique
+  planId               String
+  status               String
+  provider             String    @default("stripe")
+  stripeSubscriptionId String?   @unique
+  currentPeriodEnd     DateTime?
+  cancelAtPeriodEnd    Boolean   @default(false)
+  /// cuándo dejó de estar al día; a partir de aquí cuentan los días de gracia
+  lapsedAt             DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+  user                 User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan                 Plan      @relation(fields: [planId], references: [id])
+}
+
+/// Binario subido al almacenamiento S3 (R2 / Wasabi). status: pending | ready
+model StoredFile {
+  id          String        @id @default(cuid())
+  userId      String
+  key         String        @unique
+  name        String
+  size        BigInt
+  contentType String?
+  status      String        @default("pending")
+  createdAt   DateTime      @default(now())
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  asset       ReleaseAsset?
+
+  @@index([userId, status])
 }
 
 /// Cuentas OAuth vinculadas (github, google). accessToken va cifrado.
@@ -152,6 +208,8 @@ model App {
   lastSyncedAt    DateTime?
   syncError       String?
   rejectionReason String?
+  /// oculta automáticamente porque el plan de almacenamiento del dueño venció
+  billingHidden   Boolean   @default(false)
   publishedAt     DateTime?
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
@@ -190,6 +248,8 @@ model Release {
   notes       String?
   prerelease  Boolean        @default(false)
   publishedAt DateTime
+  /// github | upload (subida directa a la tienda)
+  source      String         @default("github")
   app         App            @relation(fields: [appId], references: [id], onDelete: Cascade)
   assets      ReleaseAsset[]
 
@@ -197,17 +257,20 @@ model Release {
 }
 
 model ReleaseAsset {
-  id            String     @id @default(cuid())
+  id            String      @id @default(cuid())
   releaseId     String
   githubAssetId String?
   name          String
   platform      String
   arch          String?
-  size          Int        @default(0)
+  size          BigInt      @default(0)
   contentType   String?
-  downloadUrl   String
-  downloadCount Int        @default(0)
-  release       Release    @relation(fields: [releaseId], references: [id], onDelete: Cascade)
+  /// URL de GitHub; vacía para binarios subidos (se sirven con URL firmada)
+  downloadUrl   String      @default("")
+  downloadCount Int         @default(0)
+  fileId        String?     @unique
+  release       Release     @relation(fields: [releaseId], references: [id], onDelete: Cascade)
+  file          StoredFile? @relation(fields: [fileId], references: [id], onDelete: Cascade)
   downloads     Download[]
 
   @@unique([releaseId, name])

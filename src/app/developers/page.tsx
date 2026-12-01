@@ -8,15 +8,18 @@ import { agentPrompt } from "@/lib/agent-prompt";
 import { githubActionExample, manifestExample } from "@/lib/docs";
 import { MANIFEST_FILE } from "@/lib/sync";
 import { CopyButton } from "@/components/client";
+import { formatGB, getPlans } from "@/lib/billing";
+import { formatMoney } from "@/lib/utils";
 
 export const metadata = { title: "Publica con tu IA" };
 
 export default async function DevelopersPage() {
-  const [site, base, user, categories] = await Promise.all([
+  const [site, base, user, categories, plans] = await Promise.all([
     getSiteSettings(),
     getBaseUrl(),
     getCurrentUser(),
     db.category.findMany({ orderBy: { order: "asc" }, select: { slug: true } }),
+    getPlans(),
   ]);
   const cats = categories.map((c) => c.slug);
   const prompt = agentPrompt(base, site.name, cats);
@@ -90,6 +93,33 @@ export default async function DevelopersPage() {
           <Code>{action}</Code>
         </DocBlock>
 
+        <section id="planes" className="scroll-mt-24">
+          <h2 className="mb-2 text-xl font-bold text-white">4. ¿Sin GitHub? Sube los binarios directamente</h2>
+          <p className="mb-4 text-sm text-zinc-400">
+            Con un plan de almacenamiento subes tus .apk, .exe, .msi, .dmg, .AppImage… a la tienda desde la web o con tu IA, sin repos ni
+            releases.
+          </p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {plans.map((p) => (
+              <div key={p.id} className="card p-5">
+                <div className="flex items-baseline justify-between">
+                  <h3 className="font-bold text-white">{p.name}</h3>
+                  <span className="text-lg font-black text-white">
+                    {formatMoney(p.priceCents, p.currency)}
+                    <span className="text-sm font-normal text-zinc-500">/mes</span>
+                  </span>
+                </div>
+                <p className="mt-1 text-sm text-zinc-400">
+                  {formatGB(p.storageBytes)} de almacenamiento · archivos de hasta {formatGB(p.maxFileBytes)}
+                </p>
+              </div>
+            ))}
+          </div>
+          <Link href={user ? "/dashboard/storage" : "/register"} className="btn-secondary mt-4">
+            Ver planes
+          </Link>
+        </section>
+
         <section>
           <h2 className="mb-4 flex items-center gap-2 text-xl font-bold text-white">
             <FileJson className="size-5 text-violet-300" /> Referencia de la API
@@ -115,6 +145,10 @@ export default async function DevelopersPage() {
                   ["POST", "/api/v1/apps/{slug}/sync", "Sincronizar releases y manifiesto"],
                   ["POST", "/api/v1/apps/{slug}/submit", "Publicar / enviar a revisión"],
                   ["POST", "/api/v1/uploads", "Subir imagen (multipart «file»)"],
+                  ["GET", "/api/v1/storage", "Tu plan de almacenamiento y espacio usado"],
+                  ["POST", "/api/v1/files", "Reservar subida directa de un binario (URL firmada)"],
+                  ["POST", "/api/v1/files/{id}/complete", "Confirmar la subida"],
+                  ["POST", "/api/v1/apps/{slug}/releases", "Crear versión con binarios subidos"],
                 ].map(([m, p, d]) => (
                   <tr key={m + p}>
                     <td className="font-bold text-violet-300">{m}</td>

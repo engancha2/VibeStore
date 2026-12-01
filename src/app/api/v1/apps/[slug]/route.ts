@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { AppError, AppPatchSchema, saveApp, serializeApp, zodMessage } from "@/lib/apps";
 import { apiError, appInclude, findOwnedApp, getBaseUrl, json, readJson, withApiKey } from "@/lib/api-handlers";
+import { deleteAppStoredFiles } from "@/lib/uploads";
 
 type Ctx = { params: Promise<{ slug: string }> };
 
@@ -15,7 +16,13 @@ export const GET = withApiKey<Ctx>(async (_req, user, ctx) => {
   });
   return json({
     app: serializeApp(app, await getBaseUrl()),
-    releases: releases.map((r) => ({ tag: r.tag, publishedAt: r.publishedAt, prerelease: r.prerelease, assets: r.assets })),
+    releases: releases.map((r) => ({
+      tag: r.tag,
+      source: r.source,
+      publishedAt: r.publishedAt,
+      prerelease: r.prerelease,
+      assets: r.assets.map((a) => ({ ...a, size: Number(a.size) })),
+    })),
   });
 });
 
@@ -40,6 +47,7 @@ export const DELETE = withApiKey<Ctx>(async (_req, user, ctx) => {
   if (!app) return apiError(404, "App no encontrada");
   const sold = await db.purchase.count({ where: { appId: app.id, status: "PAID" } });
   if (sold > 0) return apiError(409, "La app tiene compras y no se puede borrar. Despublícala desde el panel.");
+  await deleteAppStoredFiles(app.id);
   await db.app.delete({ where: { id: app.id } });
   return json({ deleted: true });
 });

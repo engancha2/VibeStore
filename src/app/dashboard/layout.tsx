@@ -1,4 +1,4 @@
-import { KeyRound, LayoutGrid, Library, UserRound, Wallet } from "lucide-react";
+import { HardDrive, KeyRound, LayoutGrid, Library, UserRound, Wallet } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { SideNav } from "@/components/SideNav";
 
@@ -14,6 +14,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
               { href: "/dashboard", label: "Mis apps", icon: <LayoutGrid className="size-4" />, exact: true },
               { href: "/dashboard/library", label: "Mi biblioteca", icon: <Library className="size-4" /> },
               { href: "/dashboard/keys", label: "API keys para IA", icon: <KeyRound className="size-4" /> },
+              { href: "/dashboard/storage", label: "Almacenamiento", icon: <HardDrive className="size-4" /> },
               { href: "/dashboard/payouts", label: "Ventas y cobros", icon: <Wallet className="size-4" /> },
               { href: "/dashboard/profile", label: "Perfil", icon: <UserRound className="size-4" /> },
             ]}

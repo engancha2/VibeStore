@@ -20,11 +20,11 @@ export function formatMoney(cents: number, currency = "eur"): string {
   return new Intl.NumberFormat("es-ES", { style: "currency", currency: currency.toUpperCase() }).format(cents / 100);
 }
 
-export function formatBytes(bytes: number): string {
+export function formatBytes(bytes: number | bigint): string {
   if (!bytes) return "—";
-  const units = ["B", "KB", "MB", "GB"];
+  const units = ["B", "KB", "MB", "GB", "TB"];
   let i = 0;
-  let n = bytes;
+  let n = Number(bytes);
   while (n >= 1024 && i < units.length - 1) {
     n /= 1024;
     i++;

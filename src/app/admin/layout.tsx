@@ -1,4 +1,4 @@
-import { ChartColumn, AppWindow, MessageSquare, Plug, Settings, Users, Wallet } from "lucide-react";
+import { ChartColumn, AppWindow, HardDrive, MessageSquare, Plug, Settings, Users, Wallet } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { SideNav } from "@/components/SideNav";
@@ -24,6 +24,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
               { href: "/admin/users", label: "Usuarios", icon: <Users className="size-4" /> },
               { href: "/admin/reviews", label: "Reseñas", icon: <MessageSquare className="size-4" /> },
               { href: "/admin/sales", label: "Ventas", icon: <Wallet className="size-4" /> },
+              { href: "/admin/plans", label: "Planes", icon: <HardDrive className="size-4" /> },
               { href: "/admin/integrations", label: "Integraciones", icon: <Plug className="size-4" /> },
               { href: "/admin/settings", label: "Ajustes", icon: <Settings className="size-4" /> },
             ]}

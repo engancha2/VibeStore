@@ -9,6 +9,7 @@ import { AppError, AppPatchSchema, saveApp, submitApp, zodMessage, type AppPatch
 import { syncAppFromGitHub } from "@/lib/sync";
 import { saveImageFromFile, UploadError } from "@/lib/storage";
 import { createApiKey } from "@/lib/api";
+import { deleteAppStoredFiles } from "@/lib/uploads";
 import { hashPassword, verifyPassword } from "@/lib/crypto";
 import { getStripe } from "@/lib/stripe";
 import { getBaseUrl } from "@/lib/url";
@@ -190,6 +191,7 @@ export async function deleteAppAction(appId: string) {
   if (sold > 0) {
     redirect(flashUrl(`/dashboard/apps/${appId}`, "error", "Esta app tiene compras: no se puede borrar (los compradores perderían el acceso). Despublícala."));
   }
+  await deleteAppStoredFiles(appId);
   await db.app.delete({ where: { id: appId } });
   revalidatePath("/");
   redirect(flashUrl("/dashboard", "ok", "App eliminada"));

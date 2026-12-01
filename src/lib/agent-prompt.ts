@@ -10,9 +10,12 @@ API key: {{API_KEY}}
 Documentación completa para agentes: ${base}/llms.txt
 
 Pasos:
-1. Si no existe, crea una release en GitHub con los binarios compilados
-   (ej: gh release create v1.0.0 dist/app.apk dist/app-setup.exe dist/app.dmg dist/app.AppImage).
-   Para una app de pago, el repo debe ser privado.
+1. Publica los binarios compilados de una de estas dos formas:
+   a) Release en GitHub (ej: gh release create v1.0.0 dist/app.apk dist/app-setup.exe dist/app.dmg).
+      Para una app de pago, el repo debe ser privado.
+   b) Subida directa a la tienda si tengo plan de almacenamiento (GET ${base}/api/v1/storage → canUpload):
+      POST /api/v1/files → PUT del archivo a la URL firmada → POST /api/v1/files/{id}/complete
+      y después POST /api/v1/apps/{slug}/releases con los ids (detalles en llms.txt).
 2. Crea la ficha con POST ${base}/api/v1/apps (cabecera Authorization: Bearer $VIBESTORE_API_KEY):
    name, tagline (1 frase), description (markdown con funciones, capturas y cómo usarla),
    category (una de: ${categories.join(", ")}),
@@ -20,7 +23,7 @@ Pasos:
    platforms (${PLATFORMS.map((p) => p.id).join(", ")}), price (0 = gratis), github ("usuario/repo"), pwaUrl si es web.
 3. Sube el icono y 3-6 capturas con POST ${base}/api/v1/uploads (multipart, campo "file") y
    asígnalos con PATCH ${base}/api/v1/apps/{slug} (iconUrl, screenshots).
-4. Sincroniza las descargas: POST ${base}/api/v1/apps/{slug}/sync
+4. Si usaste GitHub, sincroniza las descargas: POST ${base}/api/v1/apps/{slug}/sync
 5. Publica: POST ${base}/api/v1/apps/{slug}/submit
 6. Opcional: crea vibestore.json en la raíz del repo con la ficha y un workflow de GitHub Actions
    que llame a /sync en cada release, para que la tienda se actualice sola.

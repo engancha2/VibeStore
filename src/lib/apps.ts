@@ -152,14 +152,18 @@ export async function saveApp(owner: User, input: AppPatch, existing?: App | nul
 
 /** Envía a revisión o publica directamente según los ajustes del sitio. */
 export async function submitApp(app: App, actor: User): Promise<App> {
-  if (!app.githubOwner && !app.pwaUrl) {
-    throw new AppError("Conecta un repo de GitHub con releases o indica la URL de la web app antes de publicar.");
+  const [withAssets, githubReleases] = await Promise.all([
+    db.release.count({ where: { appId: app.id, assets: { some: {} } } }),
+    db.release.count({ where: { appId: app.id, source: "github" } }),
+  ]);
+  if (withAssets === 0 && !app.pwaUrl) {
+    throw new AppError(
+      app.githubOwner
+        ? "No hay releases con binarios. Crea una release en GitHub y pulsa «Sincronizar», o sube una versión directamente."
+        : "Sube una versión, conecta un repo de GitHub con releases o indica la URL de la web app antes de publicar.",
+    );
   }
-  const releases = await db.release.count({ where: { appId: app.id } });
-  if (app.githubOwner && releases === 0 && !app.pwaUrl) {
-    throw new AppError("No hay releases sincronizadas. Crea una release en GitHub y pulsa «Sincronizar».");
-  }
-  if (app.priceCents > 0 && app.githubOwner && !app.githubPrivate) {
+  if (app.priceCents > 0 && app.githubOwner && !app.githubPrivate && githubReleases > 0) {
     throw new AppError("Las apps de pago deben usar un repo privado: si es público, cualquiera puede descargarla gratis desde GitHub.");
   }
   const site = await getSiteSettings();

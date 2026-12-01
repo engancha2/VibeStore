@@ -5,6 +5,7 @@ import { sendPurchaseReceiptEmail } from "@/lib/email";
 import { notifyAdmins } from "@/lib/notify";
 import { getBaseUrl } from "@/lib/url";
 import { formatPrice } from "@/lib/utils";
+import { upsertFromStripe } from "@/lib/billing";
 
 /** Webhook de Stripe: confirma compras y reembolsos. URL: /api/webhooks/stripe */
 export async function POST(req: Request) {
@@ -23,6 +24,17 @@ export async function POST(req: Request) {
     case "checkout.session.completed":
     case "checkout.session.async_payment_succeeded": {
       const session = event.data.object as Stripe.Checkout.Session;
+      if (session.mode === "subscription") {
+        // Alta de un plan de almacenamiento
+        const subId = typeof session.subscription === "string" ? session.subscription : session.subscription?.id;
+        if (subId) {
+          await upsertFromStripe(await stripe.subscriptions.retrieve(subId));
+          const userId = session.metadata?.userId;
+          const user = userId ? await db.user.findUnique({ where: { id: userId } }) : null;
+          await notifyAdmins(`💾 Nueva suscripción de almacenamiento${user ? ` de @${user.username}` : ""}`);
+        }
+        break;
+      }
       if (session.payment_status !== "paid") break;
       const purchase = await db.purchase.findUnique({
         where: { stripeSessionId: session.id },
@@ -48,6 +60,12 @@ export async function POST(req: Request) {
       const sessions = await stripe.checkout.sessions.list({ payment_intent: pi, limit: 1 });
       const sessionId = sessions.data[0]?.id;
       if (sessionId) await db.purchase.updateMany({ where: { stripeSessionId: sessionId }, data: { status: "REFUNDED" } });
+      break;
+    }
+    case "customer.subscription.created":
+    case "customer.subscription.updated":
+    case "customer.subscription.deleted": {
+      await upsertFromStripe(event.data.object as Stripe.Subscription);
       break;
     }
     case "account.updated": {

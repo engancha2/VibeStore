@@ -12,6 +12,7 @@ Las descargas salen de las **Releases de GitHub** del repo de cada app; las apps
 - **Panel del desarrollador**: crear/editar fichas, subir icono y capturas, sincronizar releases, enviar a revisión, ventas y cobros con Stripe Connect, API keys.
 - **API para agentes de IA** (`/api/v1`, `/llms.txt`): con una API key, Claude Code/Cursor/etc. crean la ficha, suben imágenes, sincronizan y publican. Soporta un manifiesto `vibestore.json` en el repo y un workflow de GitHub Actions para actualizar la tienda en cada release.
 - **Pagos**: Stripe Checkout; con Connect el dev cobra automáticamente y la tienda retiene su comisión. Apps de pago → repo privado: la tienda genera enlaces firmados temporales a los binarios.
+- **Planes de almacenamiento** (Stripe Billing): los usuarios que no quieren usar GitHub pagan un plan mensual (por defecto 5 €/10 GB y 10 €/500 GB) y suben sus binarios directamente a Cloudflare R2 / Wasabi (S3) desde la web o por API. Cuotas, cambio de plan con prorrateo, portal de facturación, 30 días de gracia en impagos y borrado a los 90.
 - **Panel de admin**: resumen con métricas, moderación de apps (aprobar/rechazar con motivo/ocultar/destacar), usuarios (roles, suspender), reseñas, ventas, **integraciones** (GitHub, Google, Resend, Stripe, Discord, analítica — cifradas en BD) y ajustes (nombre, comisión, moderación, registro, categorías).
 - **Auth**: email + contraseña, GitHub, Google y enlace mágico por email (Resend).
 

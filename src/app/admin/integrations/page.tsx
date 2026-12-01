@@ -14,11 +14,12 @@ const LOGOS: Record<string, React.ReactNode> = {
   google: <GoogleIcon className="size-6" />,
   resend: <span className="text-lg font-black">R</span>,
   stripe: <span className="text-lg font-black text-[#635bff]">S</span>,
+  storage: <span className="text-lg">🗄️</span>,
   discord: <span className="text-lg">💬</span>,
   analytics: <span className="text-lg">📈</span>,
 };
 
-const TESTABLE = new Set(["github", "resend", "stripe", "discord"]);
+const TESTABLE = new Set(["github", "resend", "stripe", "storage", "discord"]);
 
 export default async function IntegrationsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const [sp, base, states] = await Promise.all([searchParams, getBaseUrl(), Promise.all(INTEGRATIONS.map((i) => getIntegration(i.id)))]);
@@ -34,7 +35,15 @@ export default async function IntegrationsPage({ searchParams }: { searchParams:
     ],
     stripe: [
       { label: "URL del webhook", value: `${base}/api/webhooks/stripe` },
-      { label: "Eventos", value: "checkout.session.completed, checkout.session.async_payment_succeeded, checkout.session.expired, charge.refunded, account.updated" },
+      {
+        label: "Eventos",
+        value:
+          "checkout.session.completed, checkout.session.async_payment_succeeded, checkout.session.expired, charge.refunded, account.updated, customer.subscription.created, customer.subscription.updated, customer.subscription.deleted",
+      },
+    ],
+    storage: [
+      { label: "Origen CORS (se configura solo al pulsar «Probar»)", value: base },
+      { label: "Permisos del token", value: "Object Read & Write sobre el bucket" },
     ],
   };
 
