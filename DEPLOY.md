@@ -72,7 +72,7 @@ Los usuarios con plan (por defecto **Básico 5 €/mes · 10 GB** y **Pro 10 €
 El bucket debe ser **privado**: las descargas se sirven con enlaces firmados de 10 minutos.
 
 **Cloudflare R2** (recomendado: las descargas no tienen coste de salida)
-1. R2 → *Create bucket* (p. ej. `vibestore-apps`).
+1. R2 → *Create bucket* (p. ej. `vibecoderstore-apps`).
 2. R2 → *Manage API tokens* → *Create API token* con permiso **Object Read & Write** sobre ese bucket.
 3. En la integración: Endpoint `https://<ACCOUNT_ID>.r2.cloudflarestorage.com`, Región `auto`, Bucket, Access key ID y Secret.
 

@@ -25,7 +25,7 @@ Pasos:
    asígnalos con PATCH ${base}/api/v1/apps/{slug} (iconUrl, screenshots).
 4. Si usaste GitHub, sincroniza las descargas: POST ${base}/api/v1/apps/{slug}/sync
 5. Publica: POST ${base}/api/v1/apps/{slug}/submit
-6. Opcional: crea vibestore.json en la raíz del repo con la ficha y un workflow de GitHub Actions
+6. Opcional: crea vibecoderstore.json en la raíz del repo con la ficha y un workflow de GitHub Actions
    que llame a /sync en cada release, para que la tienda se actualice sola.
 
 Al terminar, dame la URL de la ficha.`;

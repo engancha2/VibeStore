@@ -18,7 +18,7 @@ export async function gh(path: string, token?: string | null, accept = "applicat
     headers: {
       Accept: accept,
       "X-GitHub-Api-Version": "2022-11-28",
-      "User-Agent": "vibestore",
+      "User-Agent": "vibecoderstore",
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
     cache: "no-store",
@@ -78,7 +78,7 @@ export async function signedAssetUrl(owner: string, repo: string, assetId: strin
     headers: {
       Accept: "application/octet-stream",
       Authorization: `Bearer ${token}`,
-      "User-Agent": "vibestore",
+      "User-Agent": "vibecoderstore",
       "X-GitHub-Api-Version": "2022-11-28",
     },
     redirect: "manual",

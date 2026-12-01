@@ -3,7 +3,7 @@ import { apiError, findOwnedApp, json, withApiKey } from "@/lib/api-handlers";
 
 type Ctx = { params: Promise<{ slug: string }> };
 
-/** Sincroniza releases (y vibestore.json) desde GitHub. Ideal para llamarlo desde GitHub Actions. */
+/** Sincroniza releases (y vibecoderstore.json) desde GitHub. Ideal para llamarlo desde GitHub Actions. */
 export const POST = withApiKey<Ctx>(async (_req, user, ctx) => {
   const app = await findOwnedApp(user, (await ctx.params).slug);
   if (!app) return apiError(404, "App no encontrada");

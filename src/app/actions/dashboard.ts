@@ -151,7 +151,7 @@ export async function syncAppAction(appId: string) {
   let msg: string;
   try {
     const r = await syncAppFromGitHub(appId);
-    msg = `Sincronizado: ${r.releases} releases, ${r.assets} binarios${r.manifest ? ", ficha actualizada desde vibestore.json" : ""}.${
+    msg = `Sincronizado: ${r.releases} releases, ${r.assets} binarios${r.manifest ? ", ficha actualizada desde vibecoderstore.json" : ""}.${
       r.warnings.length ? ` Avisos: ${r.warnings.join(" ")}` : ""
     }`;
   } catch (e) {

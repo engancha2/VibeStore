@@ -20,7 +20,7 @@ const optionalUrl = z
   .max(2000)
   .refine((v) => v === "" || isHttpUrl(v), "URL no válida");
 
-/** Esquema compartido por el panel, la API para IAs y el manifiesto vibestore.json */
+/** Esquema compartido por el panel, la API para IAs y el manifiesto vibecoderstore.json */
 export const AppInputSchema = z.object({
   name: z.string().trim().min(2, "El nombre es muy corto").max(60),
   slug: z

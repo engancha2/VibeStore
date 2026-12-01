@@ -31,7 +31,7 @@ export const PROVIDERS: Record<OAuthProviderId, ProviderConfig> = {
     scope: (intent) => (intent === "repo" ? GITHUB_REPO_SCOPE : GITHUB_LOGIN_SCOPE),
     extraParams: { allow_signup: "true" },
     async fetchProfile(token) {
-      const headers = { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "User-Agent": "vibestore" };
+      const headers = { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "User-Agent": "vibecoderstore" };
       const user = await fetch("https://api.github.com/user", { headers }).then((r) => r.json());
       let email: string | null = null;
       let verified = false;

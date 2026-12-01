@@ -17,7 +17,7 @@ export type SiteSettings = {
 };
 
 export const DEFAULT_SITE: SiteSettings = {
-  name: "VibeStore",
+  name: "VibeCoder Store",
   tagline: "La tienda de apps hechas con IA",
   description:
     "Descubre, descarga y compra apps creadas por vibecoders para Android, iOS, Windows, macOS, Linux y la web.",
@@ -112,7 +112,7 @@ export const INTEGRATIONS: IntegrationDef[] = [
         key: "from",
         label: "Remitente",
         env: "RESEND_FROM",
-        placeholder: "VibeStore <hola@tudominio.com>",
+        placeholder: "VibeCoder Store <hola@tudominio.com>",
         help: "El dominio debe estar verificado en Resend.",
       },
     ],
@@ -151,7 +151,7 @@ export const INTEGRATIONS: IntegrationDef[] = [
         help: "R2: https://<ACCOUNT_ID>.r2.cloudflarestorage.com · Wasabi: https://s3.<región>.wasabisys.com (p. ej. s3.eu-central-1.wasabisys.com)",
       },
       { key: "region", label: "Región", env: "S3_REGION", placeholder: "auto", help: "R2: auto · Wasabi: la de tu bucket (p. ej. eu-central-1)" },
-      { key: "bucket", label: "Bucket", env: "S3_BUCKET", placeholder: "vibestore-apps" },
+      { key: "bucket", label: "Bucket", env: "S3_BUCKET", placeholder: "vibecoderstore-apps" },
       { key: "accessKeyId", label: "Access key ID", env: "S3_ACCESS_KEY_ID" },
       { key: "secretAccessKey", label: "Secret access key", secret: true, env: "S3_SECRET_ACCESS_KEY" },
     ],

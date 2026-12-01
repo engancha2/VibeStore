@@ -23,7 +23,7 @@ export function manifestExample(categories: string[]) {
 }
 
 export function githubActionExample(base: string) {
-  return `# .github/workflows/vibestore.yml
+  return `# .github/workflows/vibecoderstore.yml
 name: Actualizar tienda
 on:
   release:

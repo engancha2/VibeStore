@@ -5,7 +5,7 @@ import { getIntegration } from "./settings";
 export async function getStripe(): Promise<Stripe | null> {
   const integration = await getIntegration("stripe");
   if (!integration.values.secretKey || !integration.enabled) return null;
-  return new Stripe(integration.values.secretKey, { appInfo: { name: "VibeStore" } });
+  return new Stripe(integration.values.secretKey, { appInfo: { name: "VibeCoder Store" } });
 }
 
 export async function getStripeWebhookSecret(): Promise<string | null> {

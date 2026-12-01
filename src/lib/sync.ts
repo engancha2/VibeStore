@@ -5,7 +5,7 @@ import { AppPatchSchema, saveApp, zodMessage, type AppPatch } from "./apps";
 import { saveImage } from "./storage";
 import { isHttpUrl } from "./utils";
 
-export const MANIFEST_FILE = "vibestore.json";
+export const MANIFEST_FILE = "vibecoderstore.json";
 
 export type SyncResult = { releases: number; assets: number; platforms: string[]; manifest: boolean; warnings: string[] };
 
@@ -13,7 +13,7 @@ export type SyncResult = { releases: number; assets: number; platforms: string[]
  * Sincroniza una app con su repo de GitHub:
  *  - metadatos del repo (privado, estrellas, licencia, web)
  *  - las últimas releases y sus binarios (detectando plataforma por extensión)
- *  - el manifiesto vibestore.json si existe (ficha generada por IA)
+ *  - el manifiesto vibecoderstore.json si existe (ficha generada por IA)
  */
 export async function syncAppFromGitHub(appId: string): Promise<SyncResult> {
   const app = await db.app.findUnique({ where: { id: appId }, include: { owner: true } });
@@ -146,7 +146,7 @@ export async function syncAppFromGitHub(appId: string): Promise<SyncResult> {
   }
 }
 
-/** Convierte vibestore.json en un parche de la ficha. Las imágenes con ruta relativa se importan del repo. */
+/** Convierte vibecoderstore.json en un parche de la ficha. Las imágenes con ruta relativa se importan del repo. */
 async function manifestToPatch(
   raw: Record<string, unknown>,
   owner: string,

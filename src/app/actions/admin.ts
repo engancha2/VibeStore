@@ -116,7 +116,7 @@ export async function saveSiteSettingsAction(form: FormData) {
   const currency = str(form, "currency").toLowerCase();
   if (!/^[a-z]{3}$/.test(currency)) redirect(flashUrl("/admin/settings", "error", "Divisa no válida (código ISO de 3 letras)"));
   await saveSiteSettings({
-    name: str(form, "name").slice(0, 40) || "VibeStore",
+    name: str(form, "name").slice(0, 40) || "VibeCoder Store",
     tagline: str(form, "tagline").slice(0, 80),
     description: str(form, "description").slice(0, 300),
     announcement: str(form, "announcement").slice(0, 200),
