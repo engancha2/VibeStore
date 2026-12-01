@@ -4,6 +4,10 @@ import "./globals.css";
 import { Header } from "@/components/Header";
 import { getIntegration, getSiteSettings } from "@/lib/settings";
 
+// Todo el contenido sale de la base de datos: se renderiza en cada petición
+// (y así el build de Docker no necesita conexión a Postgres).
+export const dynamic = "force-dynamic";
+
 export async function generateMetadata(): Promise<Metadata> {
   const site = await getSiteSettings();
   return {
