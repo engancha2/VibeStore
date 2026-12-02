@@ -2,7 +2,8 @@ import Link from "next/link";
 import { Download } from "lucide-react";
 import type { AppCardData } from "@/lib/catalog";
 import { platformLabel } from "@/lib/constants";
-import { formatNumber, formatPrice } from "@/lib/utils";
+import { formatNumber } from "@/lib/utils";
+import { priceLabel, priceTone } from "@/lib/pricing";
 import { AppIcon } from "./AppIcon";
 import { PlatformIcon } from "./icons";
 import { RatingInline } from "./Stars";
@@ -24,12 +25,14 @@ export function AppCard({ app }: { app: AppCardData }) {
         </div>
         <span
           className={
-            app.priceCents
-              ? "badge bg-amber-400/10 text-amber-300"
-              : "badge bg-emerald-400/10 text-emerald-300"
+            {
+              paid: "badge shrink-0 bg-amber-400/10 text-amber-300",
+              plans: "badge shrink-0 bg-sky-400/10 text-sky-300",
+              free: "badge shrink-0 bg-emerald-400/10 text-emerald-300",
+            }[priceTone(app)]
           }
         >
-          {formatPrice(app.priceCents, app.currency)}
+          {priceLabel(app)}
         </span>
       </div>
       <p className="line-clamp-2 min-h-10 text-sm text-zinc-400">{app.tagline}</p>

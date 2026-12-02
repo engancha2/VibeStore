@@ -7,7 +7,7 @@ const nextConfig: NextConfig = {
   experimental: {
     serverActions: {
       // subida de iconos y capturas desde el panel
-      bodySizeLimit: "12mb",
+      bodySizeLimit: "60mb",
     },
   },
 };

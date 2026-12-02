@@ -16,13 +16,14 @@ Pasos:
    b) Subida directa a la tienda si tengo plan de almacenamiento (GET ${base}/api/v1/storage → canUpload):
       POST /api/v1/files → PUT del archivo a la URL firmada → POST /api/v1/files/{id}/complete
       y después POST /api/v1/apps/{slug}/releases con los ids (detalles en llms.txt).
-   c) Si la app es gratis y ya se descarga desde mi web, Google Play, App Store…: no subas nada,
+   c) Si la app no es de pago único y ya se descarga desde mi web, Google Play, App Store…: no subas nada,
       añade los enlaces en la ficha con "links": [{"platform":"android","url":"https://..."}].
 2. Crea la ficha con POST ${base}/api/v1/apps (cabecera Authorization: Bearer $VIBECODERSTORE_API_KEY):
    name, tagline (1 frase), description (markdown con funciones, capturas y cómo usarla),
    category (una de: ${categories.join(", ")}),
    tags, builtWith (${BUILT_WITH.map((b) => b.id).join(", ")}),
-   platforms (${PLATFORMS.map((p) => p.id).join(", ")}), price (0 = gratis), github ("usuario/repo"), pwaUrl si es web,
+   platforms (${PLATFORMS.map((p) => p.id).join(", ")}), pricingModel (free, freemium si tiene planes o compras, subscription, o paid = pago único que cobra la tienda con price),
+   priceNote (p. ej. "Planes desde 9 €/mes"), github ("usuario/repo"), pwaUrl si es web,
    links si usas enlaces externos.
 3. Sube el icono y 3-6 capturas con POST ${base}/api/v1/uploads (multipart, campo "file") y
    asígnalos con PATCH ${base}/api/v1/apps/{slug} (iconUrl, screenshots).

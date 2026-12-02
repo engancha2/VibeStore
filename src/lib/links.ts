@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { ExternalLink } from "@prisma/client";
 
-/** Enlaces de descarga externos: la web del dev, Google Play, App Store… Solo para apps gratuitas. */
+/** Enlaces de descarga externos: la web del dev, Google Play, App Store… No en apps de pago único (las que cobra la tienda). */
 
 export const MAX_LINKS = 12;
 
@@ -9,7 +9,7 @@ export const MAX_LINKS = 12;
 export const LINK_PLATFORM_IDS = ["android", "ios", "windows", "macos", "linux"] as const;
 
 export const FREE_ONLY_MESSAGE =
-  "Los enlaces de descarga externos solo están disponibles en apps gratuitas: en una app de pago cualquiera podría descargarla sin pagar.";
+  "Los enlaces de descarga externos no están disponibles en apps de pago único: la tienda cobra la descarga y con un enlace externo cualquiera podría descargarla sin pagar.";
 
 export const linkUrl = z
   .string()

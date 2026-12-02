@@ -56,6 +56,7 @@ model User {
   downloads    Download[]
   subscription Subscription?
   files        StoredFile[]
+  reports      Report[]
 }
 
 /// Planes de almacenamiento para subir binarios directamente (sin GitHub)
@@ -193,6 +194,10 @@ model App {
   builtWith       String[]
   priceCents      Int       @default(0)
   currency        String    @default("eur")
+  /// free | freemium | subscription | paid (solo "paid" lo cobra la tienda)
+  pricingModel    String    @default("free")
+  /// nota libre: «Planes desde 9 €/mes», «Prueba de 14 días»…
+  priceNote       String?
   status          AppStatus @default(DRAFT)
   featured        Boolean   @default(false)
   githubOwner     String?
@@ -225,6 +230,7 @@ model App {
   purchases   Purchase[]
   downloads   Download[]
   links       ExternalLink[]
+  reports     Report[]
 
   @@index([status, publishedAt])
   @@index([ownerId])
@@ -243,6 +249,26 @@ model ExternalLink {
   createdAt  DateTime @default(now())
   app        App      @relation(fields: [appId], references: [id], onDelete: Cascade)
 
+  @@index([appId])
+}
+
+/// Denuncia de una app (malware, estafa…) hecha por un usuario registrado
+model Report {
+  id         String    @id @default(cuid())
+  appId      String
+  userId     String?
+  /// malware | scam | copyright | inappropriate | broken | other
+  reason     String
+  details    String    @default("")
+  /// open | resolved | dismissed
+  status     String    @default("open")
+  resolution String?
+  createdAt  DateTime  @default(now())
+  resolvedAt DateTime?
+  app        App       @relation(fields: [appId], references: [id], onDelete: Cascade)
+  user       User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
   @@index([appId])
 }
 

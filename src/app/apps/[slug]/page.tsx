@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { Download, ExternalLink, Globe, Lock, Pencil, ShoppingCart, Star } from "lucide-react";
+import { Download, ExternalLink, Flag, Globe, Lock, Pencil, ShoppingCart, Star } from "lucide-react";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { canDownload } from "@/lib/apps";
@@ -9,7 +9,8 @@ import { canServeStoredFiles } from "@/lib/billing";
 import { appCardSelect } from "@/lib/catalog";
 import { APP_STATUS_LABEL, builtWithLabel, platformLabel, PLATFORMS } from "@/lib/constants";
 import { formatBytes, formatDate, formatNumber, formatPrice, timeAgo } from "@/lib/utils";
-import { checkoutAction, deleteMyReviewAction, replyReviewAction, submitReviewAction } from "@/app/actions/store";
+import { checkoutAction, deleteMyReviewAction, replyReviewAction, reportAppAction, submitReviewAction } from "@/app/actions/store";
+import { REPORT_REASONS } from "@/lib/reports";
 import { AppIcon, Avatar } from "@/components/AppIcon";
 import { AppGrid } from "@/components/AppCard";
 import { GithubIcon, PlatformIcon } from "@/components/icons";
@@ -17,6 +18,7 @@ import { Stars } from "@/components/Stars";
 import { Flash, MarkdownView, Notice, StatusBadge } from "@/components/ui";
 import { RatingInput, SubmitButton } from "@/components/client";
 import { knownStore, linkHost, linkLabel } from "@/lib/links";
+import { priceLabel, pricingModelInfo } from "@/lib/pricing";
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -306,9 +308,16 @@ export default async function AppPage({ params, searchParams }: Props) {
         {/* Lateral: descarga / compra + info */}
         <aside className="order-first space-y-6 lg:order-none">
           <div className="card space-y-4 p-5 lg:sticky lg:top-24">
-            <div className="flex items-baseline justify-between">
-              <span className="text-2xl font-black text-white">{formatPrice(app.priceCents, app.currency)}</span>
-              {latest && <span className="text-xs text-zinc-500">{latest.tag}</span>}
+            <div>
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="text-2xl font-black text-white">{priceLabel(app)}</span>
+                {latest && <span className="text-xs text-zinc-500">{latest.tag}</span>}
+              </div>
+              {(app.priceNote || pricingModelInfo(app.pricingModel).buyer) && (
+                <p className="mt-1 text-sm text-zinc-400">
+                  {[pricingModelInfo(app.pricingModel).buyer, app.priceNote].filter(Boolean).join(" ")}
+                </p>
+              )}
             </div>
 
             {isPaid && !allowed ? (
@@ -422,6 +431,42 @@ export default async function AppPage({ params, searchParams }: Props) {
               <Info label="Publicada" value={formatDate(app.publishedAt)} />
             </dl>
           </div>
+
+          {!isOwner && (
+            <details id="denunciar" className="card scroll-mt-24 p-5">
+              <summary className="flex cursor-pointer list-none items-center gap-2 text-sm text-zinc-400 hover:text-white [&::-webkit-details-marker]:hidden">
+                <Flag className="size-4" /> Denunciar esta app
+              </summary>
+              {user ? (
+                <form action={reportAppAction.bind(null, app.id)} className="mt-4 space-y-3">
+                  <fieldset className="space-y-2.5">
+                    <legend className="sr-only">Motivo</legend>
+                    {REPORT_REASONS.map((r) => (
+                      <label key={r.id} className="flex cursor-pointer items-start gap-2.5 text-sm">
+                        <input type="radio" name="reason" value={r.id} required className="mt-1 accent-violet-500" />
+                        <span>
+                          <span className="text-zinc-200">{r.label}</span>
+                          {r.help && <span className="block text-xs text-zinc-500">{r.help}</span>}
+                        </span>
+                      </label>
+                    ))}
+                  </fieldset>
+                  <textarea name="details" rows={3} maxLength={2000} className="input text-sm" placeholder="Cuéntanos qué has visto (opcional)" />
+                  <SubmitButton className="btn-danger btn-sm w-full" pendingText="Enviando…">
+                    Enviar denuncia
+                  </SubmitButton>
+                  <p className="text-xs text-zinc-500">Es confidencial: el desarrollador no sabe quién la ha enviado.</p>
+                </form>
+              ) : (
+                <p className="mt-3 text-sm text-zinc-400">
+                  <Link href={`/login?next=${encodeURIComponent(`/apps/${app.slug}#denunciar`)}`} className="link">
+                    Inicia sesión
+                  </Link>{" "}
+                  para denunciar esta app.
+                </p>
+              )}
+            </details>
+          )}
         </aside>
       </div>
 

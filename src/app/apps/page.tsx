@@ -17,7 +17,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
     q: first(sp.q),
     platform: first(sp.platform),
     category: first(sp.category),
-    price: first(sp.price) === "free" ? "free" : first(sp.price) === "paid" ? "paid" : undefined,
+    price: (["free", "plans", "paid"] as const).find((v) => v === first(sp.price)),
     builtWith: first(sp.built),
     tag: first(sp.tag),
     sort: first(sp.sort),
@@ -46,7 +46,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
   if (filters.q) activeChips.push({ label: `"${filters.q}"`, key: "q" });
   if (filters.platform) activeChips.push({ label: platformLabel(filters.platform), key: "platform" });
   if (filters.category) activeChips.push({ label: categories.find((c) => c.slug === filters.category)?.name ?? filters.category, key: "category" });
-  if (filters.price) activeChips.push({ label: filters.price === "free" ? "Gratis" : "De pago", key: "price" });
+  if (filters.price) activeChips.push({ label: { free: "Gratis", plans: "Con planes", paid: "De pago" }[filters.price], key: "price" });
   if (filters.builtWith) activeChips.push({ label: `Hecha con ${builtWithLabel(filters.builtWith)}`, key: "built" });
   if (filters.tag) activeChips.push({ label: `#${filters.tag}`, key: "tag" });
 
@@ -65,6 +65,9 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
         </FilterLink>
         <FilterLink href={toggle("price", "free")} active={filters.price === "free"}>
           Gratis
+        </FilterLink>
+        <FilterLink href={toggle("price", "plans")} active={filters.price === "plans"}>
+          Gratis con planes / suscripción
         </FilterLink>
         <FilterLink href={toggle("price", "paid")} active={filters.price === "paid"}>
           De pago

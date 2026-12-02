@@ -192,6 +192,45 @@ export async function hideAppAction(appId: string, back: string) {
   redirect(flashUrl(safeNext(back, "/admin"),"ok", `«${app.name}» oculta del catálogo`));
 }
 
+/* ───────────── Denuncias ───────────── */
+
+export async function setReportStatusAction(reportId: string, status: "resolved" | "dismissed", back: string) {
+  await requireAdmin();
+  await db.report.update({ where: { id: reportId }, data: { status, resolvedAt: new Date() } });
+  redirect(flashUrl(safeNext(back, "/admin/reports"), "ok", status === "resolved" ? "Denuncia resuelta" : "Denuncia descartada"));
+}
+
+/** Oculta la app denunciada y cierra sus denuncias abiertas */
+export async function hideReportedAppAction(appId: string, back: string) {
+  await requireAdmin();
+  const app = await db.app.update({
+    where: { id: appId },
+    data: { status: "HIDDEN", rejectionReason: "Ocultada por el equipo de la tienda tras revisar las denuncias recibidas." },
+  });
+  await db.report.updateMany({
+    where: { appId, status: "open" },
+    data: { status: "resolved", resolution: "App ocultada", resolvedAt: new Date() },
+  });
+  revalidatePath("/");
+  redirect(flashUrl(safeNext(back, "/admin/reports"), "ok", `«${app.name}» ocultada y denuncias cerradas`));
+}
+
+/** La app es legítima: se vuelve a publicar y se descartan sus denuncias abiertas */
+export async function restoreReportedAppAction(appId: string, back: string) {
+  await requireAdmin();
+  const app = await db.app.update({
+    where: { id: appId },
+    data: { status: "PUBLISHED", rejectionReason: null },
+  });
+  if (!app.publishedAt) await db.app.update({ where: { id: appId }, data: { publishedAt: new Date() } });
+  await db.report.updateMany({
+    where: { appId, status: "open" },
+    data: { status: "dismissed", resolution: "Revisada: la app es correcta", resolvedAt: new Date() },
+  });
+  revalidatePath("/");
+  redirect(flashUrl(safeNext(back, "/admin/reports"), "ok", `«${app.name}» publicada de nuevo y denuncias descartadas`));
+}
+
 export async function toggleFeaturedAction(appId: string, back: string) {
   await requireAdmin();
   const app = await db.app.findUniqueOrThrow({ where: { id: appId } });

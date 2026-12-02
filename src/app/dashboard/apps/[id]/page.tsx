@@ -28,6 +28,7 @@ import { formatGB, getPlanState } from "@/lib/billing";
 import { storageEnabled } from "@/lib/s3";
 import { deleteUploadedReleaseAction } from "@/app/actions/storage";
 import { LINK_PLATFORM_IDS, linkLabel, MAX_LINKS } from "@/lib/links";
+import { PRICING_MODELS, pricingModelInfo } from "@/lib/pricing";
 
 export const metadata = { title: "Editar app" };
 
@@ -102,6 +103,11 @@ export default async function EditAppPage({ params, searchParams }: Props) {
           <strong>Rechazada:</strong> {app.rejectionReason}. Corrige la ficha y vuelve a enviarla.
         </Notice>
       )}
+      {app.status === "HIDDEN" && app.rejectionReason && (
+        <Notice tone="warn">
+          <strong>Oculta:</strong> {app.rejectionReason}
+        </Notice>
+      )}
       {app.status === "PENDING" && <Notice>Tu app está en revisión. Te avisaremos por email cuando se publique.</Notice>}
       {app.priceCents > 0 && app.githubOwner && !app.githubPrivate && app.lastSyncedAt && (
         <Notice tone="warn">
@@ -145,8 +151,20 @@ export default async function EditAppPage({ params, searchParams }: Props) {
               ))}
             </select>
           </Field>
-          <Field label={`Precio (${app.currency.toUpperCase()})`} help="0 = gratis">
-            <input name="price" inputMode="decimal" defaultValue={(app.priceCents / 100).toString()} className="input" />
+          <Field label="Modelo de precio" help={pricingModelInfo(app.pricingModel).help}>
+            <select name="pricingModel" defaultValue={app.pricingModel} className="input">
+              {PRICING_MODELS.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.label}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label={`Precio del pago único (${app.currency.toUpperCase()})`} help="Solo si eliges «Pago único en la tienda».">
+            <input name="price" inputMode="decimal" defaultValue={app.priceCents ? (app.priceCents / 100).toString() : ""} placeholder="4,99" className="input" />
+          </Field>
+          <Field label="Nota sobre el precio (opcional)" help="Se muestra en la ficha junto al precio.">
+            <input name="priceNote" maxLength={80} defaultValue={app.priceNote ?? ""} placeholder="Planes desde 9 €/mes · Prueba de 14 días" className="input" />
           </Field>
           <Field label="Licencia">
             <input name="license" defaultValue={app.license ?? ""} placeholder="MIT" className="input" />
@@ -350,8 +368,8 @@ export default async function EditAppPage({ params, searchParams }: Props) {
         <div>
           <h2 className="text-lg font-bold text-white">Enlaces de descarga externos</h2>
           <p className="text-xs text-zinc-500">
-            ¿Tu app ya se descarga desde tu web, Google Play, App Store, Microsoft Store…? Añade el enlace, es gratis. Solo para apps
-            gratuitas.
+            ¿Tu app ya se descarga desde tu web, Google Play, App Store, Microsoft Store…? Añade el enlace, es gratis. No disponible en
+            apps de pago único.
           </p>
         </div>
         {app.links.length > 0 && (
@@ -379,8 +397,8 @@ export default async function EditAppPage({ params, searchParams }: Props) {
         )}
         {app.priceCents > 0 ? (
           <Notice tone="warn">
-            Los enlaces externos solo están disponibles en apps gratuitas: en una app de pago cualquiera podría descargarla sin pagar. Usa un
-            repo privado de GitHub o la subida directa.
+            Los enlaces externos no están disponibles en apps de pago único: la tienda cobra la descarga y con un enlace externo cualquiera
+            podría descargarla sin pagar. Usa un repo privado de GitHub o la subida directa.
           </Notice>
         ) : app.links.length < MAX_LINKS ? (
           <form action={addLinkAction.bind(null, app.id)} className="grid gap-3 sm:grid-cols-[150px_minmax(0,1fr)_170px_auto] sm:items-end">

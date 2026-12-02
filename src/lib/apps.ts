@@ -8,6 +8,7 @@ import { parseRepo } from "./github";
 import { getSiteSettings } from "./settings";
 import { notifyAdmins } from "./notify";
 import { FREE_ONLY_MESSAGE, LinkInputSchema, MAX_LINKS, serializeLink, type LinkInput } from "./links";
+import { PRICING_MODEL_IDS, priceLabel } from "./pricing";
 
 const imageRef = z
   .string()
@@ -35,7 +36,12 @@ export const AppInputSchema = z.object({
   tags: z.array(z.string().trim().min(1).max(30)).max(10).optional(),
   platforms: z.array(z.enum(PLATFORM_IDS as [string, ...string[]])).max(6).optional(),
   builtWith: z.array(z.string().refine((v) => BUILT_WITH_IDS.includes(v), "Herramienta desconocida")).max(6).optional(),
+  /** free | freemium | subscription | paid. Solo «paid» cobra en la tienda (usa price). */
+  pricingModel: z.enum(PRICING_MODEL_IDS).optional(),
+  /** precio del pago único en la tienda (solo con pricingModel «paid») */
   price: z.number().min(0).max(999).optional(),
+  /** nota libre sobre el precio: «Planes desde 9 €/mes», «Prueba de 14 días»… */
+  priceNote: z.string().trim().max(80).optional(),
   currency: z.string().length(3).optional(),
   github: z.string().trim().max(200).optional(),
   pwaUrl: optionalUrl.optional(),
@@ -85,7 +91,22 @@ export async function saveApp(owner: User, input: AppPatch, existing?: App | nul
   if (input.websiteUrl !== undefined) data.websiteUrl = input.websiteUrl || null;
   if (input.builtWith !== undefined) data.builtWith = Array.from(new Set(input.builtWith));
   if (input.currency !== undefined) data.currency = input.currency.toLowerCase();
-  if (input.price !== undefined) data.priceCents = Math.round(input.price * 100);
+
+  // Modelo de precio. Compatibilidad: sin pricingModel, price > 0 significa «pago único».
+  let model: string = input.pricingModel ?? existing?.pricingModel ?? "free";
+  if (input.pricingModel === undefined && input.price !== undefined) {
+    if (input.price > 0) model = "paid";
+    else if (model === "paid") model = "free";
+  }
+  if (model === "paid") {
+    const cents = input.price !== undefined ? Math.round(input.price * 100) : (existing?.priceCents ?? 0);
+    if (cents < 50) throw new AppError("Indica el precio del pago único (mínimo 0,50).");
+    data.priceCents = cents;
+  } else {
+    data.priceCents = 0;
+  }
+  data.pricingModel = model;
+  if (input.priceNote !== undefined) data.priceNote = input.priceNote || null;
 
   let platforms: Set<string> | null = null;
   if (input.platforms !== undefined) {
@@ -107,7 +128,7 @@ export async function saveApp(owner: User, input: AppPatch, existing?: App | nul
     const links = input.links?.length ?? (existing ? await db.externalLink.count({ where: { appId: existing.id } }) : 0);
     if (links > 0) {
       throw new AppError(
-        input.links?.length ? FREE_ONLY_MESSAGE : "Para ponerle precio, primero elimina los enlaces de descarga externos (solo se permiten en apps gratuitas).",
+        input.links?.length ? FREE_ONLY_MESSAGE : "Para cobrar un pago único en la tienda, primero elimina los enlaces de descarga externos.",
       );
     }
   }
@@ -259,8 +280,11 @@ export function serializeApp(
     tags: app.tags?.map((t) => t.slug) ?? [],
     platforms: app.platforms,
     builtWith: app.builtWith,
+    pricingModel: app.pricingModel,
     price: app.priceCents / 100,
     currency: app.currency,
+    priceNote: app.priceNote,
+    priceLabel: priceLabel(app),
     github: app.githubOwner ? `${app.githubOwner}/${app.githubRepo}` : null,
     githubPrivate: app.githubPrivate,
     pwaUrl: app.pwaUrl,

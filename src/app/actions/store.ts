@@ -8,8 +8,67 @@ import { canDownload, recomputeRating } from "@/lib/apps";
 import { devPurchasesAllowed, getStripe } from "@/lib/stripe";
 import { getSiteSettings } from "@/lib/settings";
 import { getBaseUrl } from "@/lib/url";
-import { sendNewReviewEmail } from "@/lib/email";
+import { sendNewReviewEmail, sendReportEmail } from "@/lib/email";
+import { notifyAdmins } from "@/lib/notify";
+import { rateLimit } from "@/lib/api";
+import { AUTO_HIDE_THRESHOLD, REPORT_REASON_IDS, reportReasonLabel, SERIOUS_REASONS } from "@/lib/reports";
 import { flashUrl, str } from "@/lib/utils";
+
+/** Denunciar una app (malware, estafa…). Varias denuncias graves de usuarios distintos la ocultan hasta revisión. */
+export async function reportAppAction(appId: string, form: FormData) {
+  const app = await db.app.findUnique({ where: { id: appId } });
+  if (!app) redirect("/apps");
+  const back = `/apps/${app.slug}`;
+  const user = await requireUser(`${back}#denunciar`);
+  if (user.id === app.ownerId) redirect(flashUrl(back, "error", "No puedes denunciar tu propia app"));
+  if (!rateLimit(`report:${user.id}`, 10, 3600_000)) redirect(flashUrl(back, "error", "Has enviado muchas denuncias seguidas. Espera un rato."));
+
+  const reason = str(form, "reason");
+  const details = str(form, "details").slice(0, 2000);
+  if (!REPORT_REASON_IDS.includes(reason)) redirect(flashUrl(`${back}#denunciar`, "error", "Elige el motivo de la denuncia"));
+  if (reason === "other" && details.length < 10) redirect(flashUrl(`${back}#denunciar`, "error", "Cuéntanos qué pasa (mín. 10 caracteres)"));
+
+  const existing = await db.report.findFirst({ where: { appId, userId: user.id, status: "open" } });
+  if (existing) await db.report.update({ where: { id: existing.id }, data: { reason, details, createdAt: new Date() } });
+  else await db.report.create({ data: { appId, userId: user.id, reason, details } });
+
+  const serious = SERIOUS_REASONS.includes(reason);
+  let autoHidden = false;
+  if (serious && app.status === "PUBLISHED") {
+    const reporters = await db.report.groupBy({
+      by: ["userId"],
+      where: { appId, status: "open", reason: { in: SERIOUS_REASONS }, userId: { not: null } },
+    });
+    if (reporters.length >= AUTO_HIDE_THRESHOLD) {
+      await db.app.update({
+        where: { id: appId },
+        data: {
+          status: "HIDDEN",
+          rejectionReason: "Oculta automáticamente por varias denuncias de malware o estafa. Un administrador la está revisando.",
+        },
+      });
+      autoHidden = true;
+      revalidatePath("/");
+    }
+  }
+
+  const base = await getBaseUrl();
+  const label = reportReasonLabel(reason);
+  await notifyAdmins(
+    `🚩 Denuncia (${label}) de **${app.name}** por @${user.username}${autoHidden ? " — **app ocultada automáticamente**" : ""}${
+      details ? `: ${details.slice(0, 300)}` : ""
+    }\n${base}/admin/reports`,
+  );
+  if (serious) {
+    const admins = await db.user.findMany({ where: { role: "ADMIN", banned: false }, select: { email: true } });
+    for (const a of admins) {
+      if (!a.email) continue;
+      await sendReportEmail(a.email, app.name, label, details, autoHidden, `${base}/admin/reports`).catch(() => null);
+    }
+  }
+  // Si se acaba de ocultar, la ficha ya no es visible para quien denuncia
+  redirect(flashUrl(autoHidden ? "/apps" : back, "ok", "Gracias. Hemos recibido tu denuncia y la revisaremos."));
+}
 
 export async function submitReviewAction(appId: string, form: FormData) {
   const app = await db.app.findUnique({ where: { id: appId }, include: { owner: true } });

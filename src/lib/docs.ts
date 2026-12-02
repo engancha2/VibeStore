@@ -12,7 +12,8 @@ export function manifestExample(categories: string[]) {
       tags: ["notas", "markdown", "offline"],
       platforms: ["android", "windows", "linux"],
       builtWith: ["claude-code"],
-      price: 0,
+      pricingModel: "freemium",
+      priceNote: "Plan Pro desde 3 €/mes",
       icon: "assets/icon.png",
       screenshots: ["docs/screen-1.png", "docs/screen-2.png"],
       websiteUrl: "https://notas.example.com",
@@ -93,7 +94,7 @@ Errores: 402 = sin plan o sin espacio, 422 = formato/tamaño no válido. Extensi
 
 ## Enlaces de descarga externos (sin GitHub ni plan)
 Si la app ya se descarga desde la web del desarrollador o desde otra tienda, añade los enlaces en la ficha.
-Solo en apps gratuitas (price 0). Cada clic se cuenta como descarga y se muestra como «Descarga externa · dominio».
+No disponible en apps de pago único (pricingModel "paid"): sí en free, freemium y subscription. Cada clic se cuenta como descarga y se muestra como «Descarga externa · dominio».
 PATCH /api/v1/apps/{slug} {"links":[
   {"platform":"android","url":"https://play.google.com/store/apps/details?id=com.ejemplo.app"},
   {"platform":"ios","url":"https://apps.apple.com/app/id123456789"},
@@ -110,11 +111,13 @@ category     uno de: ${categories.join(", ")}
 tags         string[] (máx. 10)
 platforms    subconjunto de: ${PLATFORMS.map((p) => p.id).join(", ")} (se detectan solas al sincronizar)
 builtWith    subconjunto de: ${BUILT_WITH.map((b) => b.id).join(", ")}
-price        número en euros, 0 = gratis
+pricingModel free | freemium (gratis con planes o compras) | subscription | paid (pago único que cobra la tienda)
+price        precio del pago único en euros (solo con pricingModel "paid", mín. 0,50)
+priceNote    texto corto sobre el precio, p. ej. "Planes desde 9 €/mes" o "Prueba de 14 días" (máx. 80)
 github       "usuario/repo" o URL del repo
 pwaUrl       URL https de la web app (añade la plataforma "web")
 websiteUrl   URL del proyecto
-links        [{platform, url, label?}] enlaces de descarga externos (solo apps gratis). platform: ${LINK_PLATFORM_IDS.join(", ")}
+links        [{platform, url, label?}] enlaces de descarga externos (no en apps de pago único). platform: ${LINK_PLATFORM_IDS.join(", ")}
 iconUrl      URL devuelta por /uploads o URL https
 screenshots  string[] de URLs (máx. 10, en orden)
 license      p. ej. "MIT"

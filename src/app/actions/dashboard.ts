@@ -37,6 +37,8 @@ function formToPatch(form: FormData, full: boolean): Record<string, unknown> {
     pwaUrl: str(form, "pwaUrl"),
     category: str(form, "category"),
     price: parsePrice(str(form, "price")),
+    ...(str(form, "pricingModel") ? { pricingModel: str(form, "pricingModel") } : {}),
+    ...(form.has("priceNote") ? { priceNote: str(form, "priceNote") } : {}),
   };
   if (full) {
     Object.assign(out, {
@@ -61,29 +63,90 @@ function formToPatch(form: FormData, full: boolean): Record<string, unknown> {
   return out;
 }
 
-export async function createAppAction(form: FormData) {
+/** Asistente «Subir una app»: crea la ficha completa (con icono, capturas, enlaces y precio) y opcionalmente la publica */
+export async function createAppWizardAction(form: FormData): Promise<{ error: string } | undefined> {
   const user = await requireUser("/dashboard/apps/new");
-  const parsed = AppPatchSchema.safeParse(formToPatch(form, false));
-  if (!parsed.success) redirect(flashUrl("/dashboard/apps/new", "error", zodMessage(parsed.error)));
-  if (!parsed.data.name || !parsed.data.tagline) redirect(flashUrl("/dashboard/apps/new", "error", "Nombre y descripción corta son obligatorios"));
-  let appId: string;
+  const platforms = form.getAll("linkPlatform").map(String);
+  const labels = form.getAll("linkLabel").map(String);
+  const links = form
+    .getAll("linkUrl")
+    .map((u, i) => ({ platform: platforms[i], url: String(u).trim(), label: labels[i]?.trim() || undefined }))
+    .filter((l) => l.url);
+  const raw: Record<string, unknown> = {
+    name: str(form, "name"),
+    tagline: str(form, "tagline"),
+    description: str(form, "description"),
+    category: str(form, "category"),
+    github: str(form, "github"),
+    pwaUrl: str(form, "pwaUrl"),
+    websiteUrl: str(form, "websiteUrl"),
+    license: str(form, "license"),
+    platforms: form.getAll("platforms").map(String),
+    builtWith: form.getAll("builtWith").map(String),
+    tags: str(form, "tags")
+      .split(",")
+      .map((t) => t.trim())
+      .filter(Boolean),
+    pricingModel: str(form, "pricingModel") || "free",
+    price: parsePrice(str(form, "price")),
+    priceNote: str(form, "priceNote"),
+    links,
+  };
+  const check = AppPatchSchema.safeParse(raw);
+  if (!check.success) return { error: zodMessage(check.error) };
+  if (!check.data.name || !check.data.tagline) return { error: "Nombre y descripción corta son obligatorios" };
+
+  // Imágenes: solo después de validar el resto, para no dejar archivos huérfanos
+  const screenshots = form.getAll("screenshots").filter((f): f is File => typeof f !== "string" && f.size > 0);
+  if (screenshots.length > MAX_SCREENSHOTS) return { error: `Máximo ${MAX_SCREENSHOTS} capturas` };
+  const patch: AppPatch = { ...check.data };
   try {
-    const app = await saveApp(user, parsed.data);
-    appId = app.id;
+    const icon = await saveImageFromFile(form.get("iconFile") as File | null);
+    if (icon) patch.iconUrl = icon;
+    const urls: string[] = [];
+    for (const f of screenshots) {
+      const saved = await saveImageFromFile(f);
+      if (saved) urls.push(saved);
+    }
+    if (urls.length) patch.screenshots = urls;
   } catch (e) {
-    if (e instanceof AppError) redirect(flashUrl("/dashboard/apps/new", "error", e.message));
+    if (e instanceof UploadError) return { error: e.message };
     throw e;
   }
-  let msg = "App creada. Completa la ficha y publícala.";
-  if (parsed.data.github) {
+
+  let app;
+  try {
+    app = await saveApp(user, patch);
+  } catch (e) {
+    if (e instanceof AppError) return { error: e.message };
+    throw e;
+  }
+
+  const notes: string[] = [];
+  if (patch.github) {
     try {
-      const r = await syncAppFromGitHub(appId);
-      msg = `App creada y sincronizada: ${r.releases} releases, ${r.assets} binarios.`;
+      const r = await syncAppFromGitHub(app.id);
+      notes.push(`GitHub sincronizado: ${r.releases} releases, ${r.assets} binarios.`);
     } catch (e) {
-      msg = `App creada, pero no se pudo sincronizar GitHub: ${(e as Error).message}`;
+      notes.push(`No se pudo sincronizar GitHub: ${(e as Error).message}`);
     }
   }
-  redirect(flashUrl(`/dashboard/apps/${appId}`, "ok", msg));
+  const back = `/dashboard/apps/${app.id}${str(form, "wantsUpload") ? "#subir" : ""}`;
+
+  let tone: "ok" | "error" = "ok";
+  let msg = "App guardada como borrador.";
+  if (str(form, "intent") === "publish") {
+    try {
+      const published = await submitApp(await db.app.findUniqueOrThrow({ where: { id: app.id } }), user);
+      msg = published.status === "PUBLISHED" ? "¡App publicada!" : "App enviada a revisión.";
+      revalidatePath("/");
+    } catch (e) {
+      if (!(e instanceof AppError)) throw e;
+      tone = "error";
+      msg = `La app se ha guardado como borrador, pero aún no se puede publicar: ${e.message}`;
+    }
+  }
+  redirect(flashUrl(back, tone, [msg, ...notes].join(" ")));
 }
 
 export async function updateAppAction(appId: string, form: FormData) {

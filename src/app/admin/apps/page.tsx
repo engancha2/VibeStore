@@ -3,7 +3,8 @@ import { Check, EyeOff, Star, Trash, X } from "lucide-react";
 import type { AppStatus, Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { APP_STATUS_LABEL } from "@/lib/constants";
-import { formatNumber, formatPrice, timeAgo, cn } from "@/lib/utils";
+import { formatNumber, timeAgo, cn } from "@/lib/utils";
+import { priceLabel } from "@/lib/pricing";
 import { adminDeleteAppAction, approveAppAction, hideAppAction, rejectAppAction, toggleFeaturedAction } from "@/app/actions/admin";
 import { AppIcon } from "@/components/AppIcon";
 import { Flash, PageHeader, StatusBadge } from "@/components/ui";
@@ -74,7 +75,7 @@ export default async function AdminAppsPage({ searchParams }: { searchParams: Pr
                   <Link href={`/u/${a.owner.username}`} className="hover:text-zinc-300">
                     @{a.owner.username}
                   </Link>{" "}
-                  · {formatPrice(a.priceCents, a.currency)} · {a._count.releases} releases · {formatNumber(a.downloadCount)} descargas ·{" "}
+                  · {priceLabel(a)}{a.priceNote ? ` (${a.priceNote})` : ""} · {a._count.releases} releases · {formatNumber(a.downloadCount)} descargas ·{" "}
                   {[
                     a.githubOwner && `GitHub ${a.githubOwner}/${a.githubRepo}${a.githubPrivate ? " (privado)" : ""}`,
                     a.pwaUrl && `web ${linkHost(a.pwaUrl)}`,

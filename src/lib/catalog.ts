@@ -8,7 +8,7 @@ export type CatalogFilters = {
   q?: string;
   platform?: string;
   category?: string;
-  price?: "free" | "paid";
+  price?: "free" | "plans" | "paid";
   builtWith?: string;
   tag?: string;
   sort?: string;
@@ -24,6 +24,7 @@ export const appCardSelect = {
   accentColor: true,
   platforms: true,
   priceCents: true,
+  pricingModel: true,
   currency: true,
   ratingAvg: true,
   ratingCount: true,
@@ -54,8 +55,9 @@ export function buildWhere(f: CatalogFilters): Prisma.AppWhereInput {
   if (f.builtWith) and.push({ builtWith: { has: f.builtWith } });
   if (f.category) and.push({ category: { slug: f.category } });
   if (f.tag) and.push({ tags: { some: { slug: f.tag } } });
-  if (f.price === "free") and.push({ priceCents: 0 });
-  if (f.price === "paid") and.push({ priceCents: { gt: 0 } });
+  if (f.price === "free") and.push({ pricingModel: "free" });
+  if (f.price === "plans") and.push({ pricingModel: { in: ["freemium", "subscription"] } });
+  if (f.price === "paid") and.push({ pricingModel: "paid" });
   if (and.length) where.AND = and;
   return where;
 }

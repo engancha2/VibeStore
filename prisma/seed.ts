@@ -182,6 +182,7 @@ async function main() {
         platforms: a.platforms,
         builtWith: a.builtWith,
         priceCents: a.priceCents ?? 0,
+        pricingModel: a.priceCents ? "paid" : "free",
         status: "PUBLISHED",
         featured: a.featured ?? false,
         githubOwner: "demo",

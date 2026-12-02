@@ -3,7 +3,8 @@ import { Bot, Download, Plus, Star } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { APP_STATUS_LABEL } from "@/lib/constants";
-import { formatNumber, formatMoney, formatPrice, timeAgo } from "@/lib/utils";
+import { formatNumber, formatMoney, timeAgo } from "@/lib/utils";
+import { priceLabel } from "@/lib/pricing";
 import { AppIcon } from "@/components/AppIcon";
 import { Flash, PageHeader, StatCard, StatusBadge } from "@/components/ui";
 
@@ -81,7 +82,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                 <span className="inline-flex items-center gap-1">
                   <Star className="size-4" /> {a.ratingCount ? a.ratingAvg.toFixed(1) : "—"}
                 </span>
-                <span className="w-16 text-right">{formatPrice(a.priceCents, a.currency)}</span>
+                <span className="w-24 text-right">{priceLabel(a)}</span>
                 <span className="w-24 text-right text-xs text-zinc-500">{timeAgo(a.updatedAt)}</span>
               </div>
             </Link>

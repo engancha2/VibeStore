@@ -92,6 +92,20 @@ export async function sendNewReviewEmail(to: string, appName: string, rating: nu
   });
 }
 
+export async function sendReportEmail(to: string, appName: string, reason: string, details: string, autoHidden: boolean, url: string) {
+  return sendEmail({
+    to,
+    subject: `🚩 Denuncia: ${appName} (${reason})`,
+    html: await layout(
+      `Denuncia de ${appName}`,
+      p(`Motivo: <strong>${escapeHtml(reason)}</strong>`) +
+        (details ? p(`«${escapeHtml(details.slice(0, 600))}»`) : "") +
+        (autoHidden ? p("La app se ha <strong>ocultado automáticamente</strong> por acumular varias denuncias graves.") : "") +
+        button(url, "Revisar denuncias"),
+    ),
+  });
+}
+
 export async function sendAppReviewedEmail(to: string, appName: string, approved: boolean, reason: string | null, url: string) {
   return sendEmail({
     to,
