@@ -5,6 +5,7 @@ import { getSiteSettings } from "@/lib/settings";
 import { db } from "@/lib/db";
 import { logoutAction } from "@/app/actions/auth";
 import { Avatar } from "./AppIcon";
+import { LogoMark, Wordmark } from "./Logo";
 
 export async function Header() {
   const [user, site] = await Promise.all([getCurrentUser(), getSiteSettings()]);
@@ -24,11 +25,9 @@ export async function Header() {
         <div className="border-b border-line bg-violet-500/10 py-2 text-center text-sm text-violet-200">{site.announcement}</div>
       )}
       <div className="container-page flex h-16 items-center gap-4">
-        <Link href="/" className="flex shrink-0 items-center gap-2 font-black tracking-tight text-white">
-          <span className="grid size-8 place-items-center rounded-xl bg-linear-to-br from-violet-500 to-fuchsia-500 text-sm shadow-lg shadow-violet-500/30">
-            ✦
-          </span>
-          <span className="hidden text-lg sm:inline">{site.name}</span>
+        <Link href="/" className="flex shrink-0 items-center gap-2.5" aria-label={site.name}>
+          <LogoMark className="size-10" />
+          <Wordmark name={site.name} className="hidden text-lg sm:inline" />
         </Link>
 
         <form action="/apps" className="relative mx-auto hidden w-full max-w-md md:block">

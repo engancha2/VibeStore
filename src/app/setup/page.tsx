@@ -18,7 +18,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
       <Flash searchParams={sp} />
       <form action={setupAction} className="space-y-4">
         <Field label="Nombre de la tienda">
-          <input name="siteName" className="input" defaultValue="VibeCoder Store" maxLength={40} />
+          <input name="siteName" className="input" defaultValue="Vibecoder Store" maxLength={40} />
         </Field>
         <Field label="Email">
           <input name="email" type="email" required className="input" autoComplete="email" />

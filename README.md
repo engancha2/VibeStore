@@ -1,4 +1,4 @@
-# VibeCoder Store — tienda de apps para vibecoders
+# Vibecoder Store — tienda de apps para vibecoders
 
 Catálogo donde cualquiera puede publicar sus apps (Android, iOS, Windows, macOS, Linux y web/PWA) hechas con IA.
 Las descargas salen de las **Releases de GitHub** del repo de cada app; las apps pueden ser gratis o de pago.

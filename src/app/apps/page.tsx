@@ -23,7 +23,15 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
     sort: first(sp.sort),
     page: Number(first(sp.page)) || 1,
   };
-  const [result, categories] = await Promise.all([searchApps(filters), db.category.findMany({ orderBy: { order: "asc" } })]);
+  const [result, categories, builtRows] = await Promise.all([
+    searchApps(filters),
+    db.category.findMany({ orderBy: { order: "asc" } }),
+    db.app.findMany({ where: { status: "PUBLISHED" }, select: { builtWith: true } }),
+  ]);
+  // «Hecha con»: solo las herramientas que usa alguna app publicada, con su número
+  const builtCount = new Map<string, number>();
+  for (const r of builtRows) for (const b of r.builtWith) builtCount.set(b, (builtCount.get(b) ?? 0) + 1);
+  const builtOptions = BUILT_WITH.filter((b) => builtCount.has(b.id) || filters.builtWith === b.id);
 
   const current: Record<string, string | undefined> = {
     q: filters.q,
@@ -82,13 +90,15 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
           </FilterLink>
         ))}
       </FilterGroup>
-      <FilterGroup title="Hecha con">
-        {BUILT_WITH.map((b) => (
-          <FilterLink key={b.id} href={toggle("built", b.id)} active={filters.builtWith === b.id}>
-            {b.label}
-          </FilterLink>
-        ))}
-      </FilterGroup>
+      {builtOptions.length > 0 && (
+        <FilterGroup title="Hecha con">
+          {builtOptions.map((b) => (
+            <FilterLink key={b.id} href={toggle("built", b.id)} active={filters.builtWith === b.id}>
+              {b.label} <span className="ml-auto text-xs text-zinc-600">{builtCount.get(b.id) ?? 0}</span>
+            </FilterLink>
+          ))}
+        </FilterGroup>
+      )}
     </div>
   );
 

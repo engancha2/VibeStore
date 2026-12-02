@@ -17,7 +17,7 @@ export type SiteSettings = {
 };
 
 export const DEFAULT_SITE: SiteSettings = {
-  name: "VibeCoder Store",
+  name: "Vibecoder Store",
   tagline: "La tienda de apps hechas con IA",
   description:
     "Descubre, descarga y compra apps creadas por vibecoders para Android, iOS, Windows, macOS, Linux y la web.",
@@ -112,7 +112,7 @@ export const INTEGRATIONS: IntegrationDef[] = [
         key: "from",
         label: "Remitente",
         env: "RESEND_FROM",
-        placeholder: "VibeCoder Store <hola@tudominio.com>",
+        placeholder: "Vibecoder Store <hola@tudominio.com>",
         help: "El dominio debe estar verificado en Resend.",
       },
     ],

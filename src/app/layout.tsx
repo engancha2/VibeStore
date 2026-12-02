@@ -1,12 +1,19 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Link from "next/link";
+import { Montserrat } from "next/font/google";
 import "./globals.css";
 import { Header } from "@/components/Header";
+import { LogoMark, Wordmark } from "@/components/Logo";
 import { getIntegration, getSiteSettings } from "@/lib/settings";
 
 // Todo el contenido sale de la base de datos: se renderiza en cada petición
 // (y así el build de Docker no necesita conexión a Postgres).
 export const dynamic = "force-dynamic";
+
+export const viewport: Viewport = { themeColor: "#0b0b10" };
+
+// Tipografía del nombre de la tienda (el resto de la web usa la del sistema)
+const wordmarkFont = Montserrat({ subsets: ["latin"], weight: ["800"], variable: "--font-wordmark", display: "swap" });
 
 export async function generateMetadata(): Promise<Metadata> {
   const site = await getSiteSettings();
@@ -20,7 +27,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const [site, analytics] = await Promise.all([getSiteSettings(), getIntegration("analytics")]);
   return (
-    <html lang="es">
+    <html lang="es" className={wordmarkFont.variable}>
       <head>
         {analytics.active && analytics.values.scriptSrc && (
           <script
@@ -36,9 +43,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <main className="flex-1">{children}</main>
         <footer className="mt-20 border-t border-line">
           <div className="container-page flex flex-col gap-6 py-10 text-sm text-zinc-500 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <div className="font-semibold text-zinc-300">{site.name}</div>
-              <div>{site.tagline}</div>
+            <div className="flex items-center gap-3">
+              <LogoMark className="size-11" />
+              <div>
+                <Wordmark name={site.name} />
+                <div>{site.tagline}</div>
+              </div>
             </div>
             <nav className="flex flex-wrap gap-x-6 gap-y-2">
               <Link href="/apps" className="hover:text-zinc-300">
