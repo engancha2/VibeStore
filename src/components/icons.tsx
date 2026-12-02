@@ -84,14 +84,19 @@ function LinuxLogo({ className }: { className?: string }) {
   );
 }
 
-/** Web / PWA: globo terráqueo azul relleno, al estilo de los demás logos */
+/** Web / PWA: ventana de navegador azul con los tres puntos y un globo dentro */
 function WebLogo({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" className={className} aria-hidden>
-      <circle cx="12" cy="12" r="10.6" fill="#1D8CF8" />
-      <g fill="none" stroke="#E0F2FE" strokeWidth="1.3" strokeLinecap="round">
-        <ellipse cx="12" cy="12" rx="4.3" ry="10.6" />
-        <path d="M1.6 12h20.8M3.4 6.9h17.2M3.4 17.1h17.2M12 1.4v21.2" />
+      <rect x="1.2" y="2.6" width="21.6" height="18.8" rx="3.4" fill="#2563EB" />
+      <path d="M1.2 8.2V6a3.4 3.4 0 0 1 3.4-3.4h14.8A3.4 3.4 0 0 1 22.8 6v2.2z" fill="#1E3A8A" />
+      <circle cx="4.5" cy="5.4" r="1" fill="#F87171" />
+      <circle cx="7.3" cy="5.4" r="1" fill="#FBBF24" />
+      <circle cx="10.1" cy="5.4" r="1" fill="#34D399" />
+      <g fill="none" stroke="#fff" strokeWidth="1.25">
+        <circle cx="12" cy="14.6" r="4.3" />
+        <ellipse cx="12" cy="14.6" rx="1.8" ry="4.3" />
+        <path d="M7.7 14.6h8.6" />
       </g>
     </svg>
   );
