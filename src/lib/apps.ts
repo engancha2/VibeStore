@@ -108,13 +108,14 @@ export async function saveApp(owner: User, input: AppPatch, existing?: App | nul
   data.pricingModel = model;
   if (input.priceNote !== undefined) data.priceNote = input.priceNote || null;
 
+  // Con URL de web app la plataforma «web» se marca siempre (también al crear sin lista de plataformas)
   let platforms: Set<string> | null = null;
+  const pwa = input.pwaUrl !== undefined ? input.pwaUrl : existing?.pwaUrl;
   if (input.platforms !== undefined) {
     platforms = new Set(input.platforms);
-    const pwa = input.pwaUrl !== undefined ? input.pwaUrl : existing?.pwaUrl;
     if (pwa) platforms.add("web");
-  } else if (input.pwaUrl && existing && !existing.platforms.includes("web")) {
-    platforms = new Set([...existing.platforms, "web"]);
+  } else if (pwa && !existing?.platforms.includes("web")) {
+    platforms = new Set([...(existing?.platforms ?? []), "web"]);
   }
   if (input.links?.length) {
     platforms ??= new Set(existing?.platforms ?? []);
