@@ -1,6 +1,9 @@
 import type { MetadataRoute } from "next";
 import { getSiteSettings } from "@/lib/settings";
 
+// Lee el nombre de la base de datos: se genera en cada petición, no al compilar (en Docker no hay BD)
+export const dynamic = "force-dynamic";
+
 /** Manifiesto web: nombre e iconos al instalar la tienda en el móvil o el escritorio */
 export default async function manifest(): Promise<MetadataRoute.Manifest> {
   const site = await getSiteSettings();
