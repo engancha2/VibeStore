@@ -106,6 +106,24 @@ ver `.env.example`); lo guardado en el panel tiene prioridad.
 Haz push al repo → Dokploy redeploya (activa *Auto Deploy* o el webhook de GitHub). Las migraciones nuevas
 se aplican solas al arrancar.
 
+### Despliegues sin caída
+
+Con una sola réplica, Dokploy para el contenedor viejo antes de arrancar el nuevo y la web se corta 1-2 minutos.
+Para evitarlo, en la app → *Advanced* → *Swarm Settings*:
+
+- **Health Check**: `["CMD","node","-e","fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]`,
+  cada 5 s, start period de 90 s y 5 reintentos.
+- **Update Config**: `{"Parallelism":1,"Order":"start-first","FailureAction":"rollback","Monitor":15000000000}`.
+
+Así arranca el contenedor nuevo, espera a que `/api/health` responda y solo entonces apaga el viejo. Si el nuevo
+falla, vuelve a la versión anterior. Las migraciones deben ser compatibles con la versión anterior (añadir, no borrar),
+porque durante unos segundos conviven las dos.
+
+### Dominio con y sin www
+
+Añade `www.tudominio.com` como dominio de la app y, en *Redirects*, una redirección permanente con regex
+`^https?://www\.tudominio\.com/(.*)` y reemplazo `https://tudominio.com/${1}`.
+
 ## Notas de escalado
 
 - El rate limit de la API es en memoria: pensado para **una sola réplica**. Si escalas a varias, muévelo a Redis.
