@@ -17,6 +17,7 @@ import { GithubIcon, PlatformIcon } from "@/components/icons";
 import { Stars } from "@/components/Stars";
 import { Flash, MarkdownView, Notice, StatusBadge } from "@/components/ui";
 import { RatingInput, SubmitButton } from "@/components/client";
+import { ScreenshotGallery } from "@/components/ScreenshotGallery";
 import { knownStore, linkHost, linkLabel } from "@/lib/links";
 import { priceLabel, pricingModelInfo } from "@/lib/pricing";
 
@@ -149,14 +150,7 @@ export default async function AppPage({ params, searchParams }: Props) {
         <div className="min-w-0 space-y-10">
           {/* Capturas */}
           {app.screenshots.length > 0 && (
-            <div className="scrollbar-thin -mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-3">
-              {app.screenshots.map((s) => (
-                <a key={s.id} href={s.url} target="_blank" rel="noopener noreferrer" className="shrink-0 snap-start">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={s.url} alt={`Captura de ${app.name}`} className="h-80 w-auto rounded-xl border border-line object-cover" loading="lazy" />
-                </a>
-              ))}
-            </div>
+            <ScreenshotGallery shots={app.screenshots.map((s) => ({ id: s.id, url: s.url }))} appName={app.name} />
           )}
 
           <section>
