@@ -87,8 +87,8 @@ export default async function DevelopersPage() {
 
         <DocBlock title="3. Actualización automática con GitHub Actions" copy={action}>
           <p className="mb-3 text-sm text-zinc-400">
-            Guarda tu API key como secret <code className="text-pink-200">VIBESTORE_API_KEY</code> y el slug como variable{" "}
-            <code className="text-pink-200">VIBESTORE_SLUG</code>. Cada release nueva aparecerá en la tienda al momento.
+            Guarda tu API key como secret <code className="text-pink-200">VIBECODERSTORE_API_KEY</code> y el slug como variable{" "}
+            <code className="text-pink-200">VIBECODERSTORE_SLUG</code>. Cada release nueva aparecerá en la tienda al momento.
           </p>
           <Code>{action}</Code>
         </DocBlock>
@@ -118,6 +118,15 @@ export default async function DevelopersPage() {
           <Link href={user ? "/dashboard/storage" : "/register"} className="btn-secondary mt-4">
             Ver planes
           </Link>
+        </section>
+
+        <section id="enlaces" className="scroll-mt-24">
+          <h2 className="mb-2 text-xl font-bold text-white">5. ¿Ya se descarga en tu web o en otra tienda? Enlaces externos</h2>
+          <p className="text-sm text-zinc-400">
+            Si tu app es gratis y ya está en tu web, Google Play, App Store, Microsoft Store, F-Droid, itch.io… no tienes que subir nada:
+            añade los enlaces en la ficha (o con tu IA, campo <code className="text-pink-200">links</code>). Se muestran como «Descarga
+            externa» con su dominio y cada clic cuenta como descarga. Gratis, solo para apps gratuitas.
+          </p>
         </section>
 
         <section>

@@ -1,12 +1,13 @@
 import "server-only";
 import { z } from "zod";
-import type { App, User } from "@prisma/client";
+import type { App, ExternalLink, User } from "@prisma/client";
 import { db } from "./db";
 import { BUILT_WITH_IDS, MAX_SCREENSHOTS, PLATFORM_IDS } from "./constants";
 import { isHttpUrl, slugify } from "./utils";
 import { parseRepo } from "./github";
 import { getSiteSettings } from "./settings";
 import { notifyAdmins } from "./notify";
+import { FREE_ONLY_MESSAGE, LinkInputSchema, MAX_LINKS, serializeLink, type LinkInput } from "./links";
 
 const imageRef = z
   .string()
@@ -42,6 +43,8 @@ export const AppInputSchema = z.object({
   iconUrl: imageRef.optional(),
   screenshots: z.array(imageRef).max(MAX_SCREENSHOTS).optional(),
   license: z.string().trim().max(60).optional(),
+  /** Enlaces de descarga externos (solo apps gratuitas). Reemplaza la lista completa. */
+  links: z.array(LinkInputSchema).max(MAX_LINKS).optional(),
   accentColor: z
     .string()
     .regex(/^#[0-9a-fA-F]{6}$/)
@@ -84,13 +87,29 @@ export async function saveApp(owner: User, input: AppPatch, existing?: App | nul
   if (input.currency !== undefined) data.currency = input.currency.toLowerCase();
   if (input.price !== undefined) data.priceCents = Math.round(input.price * 100);
 
+  let platforms: Set<string> | null = null;
   if (input.platforms !== undefined) {
-    const set = new Set(input.platforms);
+    platforms = new Set(input.platforms);
     const pwa = input.pwaUrl !== undefined ? input.pwaUrl : existing?.pwaUrl;
-    if (pwa) set.add("web");
-    data.platforms = Array.from(set);
+    if (pwa) platforms.add("web");
   } else if (input.pwaUrl && existing && !existing.platforms.includes("web")) {
-    data.platforms = [...existing.platforms, "web"];
+    platforms = new Set([...existing.platforms, "web"]);
+  }
+  if (input.links?.length) {
+    platforms ??= new Set(existing?.platforms ?? []);
+    for (const l of input.links) platforms.add(l.platform);
+  }
+  if (platforms) data.platforms = Array.from(platforms);
+
+  // Enlaces externos: solo en apps gratuitas
+  const finalPrice = (data.priceCents as number | undefined) ?? existing?.priceCents ?? 0;
+  if (finalPrice > 0) {
+    const links = input.links?.length ?? (existing ? await db.externalLink.count({ where: { appId: existing.id } }) : 0);
+    if (links > 0) {
+      throw new AppError(
+        input.links?.length ? FREE_ONLY_MESSAGE : "Para ponerle precio, primero elimina los enlaces de descarga externos (solo se permiten en apps gratuitas).",
+      );
+    }
   }
 
   if (input.github !== undefined) {
@@ -133,11 +152,16 @@ export async function saveApp(owner: User, input: AppPatch, existing?: App | nul
 
   if (existing) {
     if (input.slug && input.slug !== existing.slug) data.slug = await uniqueSlug(input.slug, existing.id);
-    return db.app.update({ where: { id: existing.id }, data });
+    const updated = await db.app.update({ where: { id: existing.id }, data });
+    if (input.links !== undefined) await setAppLinks(existing.id, input.links);
+    return updated;
   }
 
   if (!input.name || !input.tagline) throw new AppError("Faltan nombre y descripción corta");
   const site = await getSiteSettings();
+  if (input.links?.length) {
+    data.links = { create: input.links.map((l, order) => ({ platform: l.platform, url: l.url, label: l.label || null, order })) };
+  }
   return db.app.create({
     data: {
       ...(data as object),
@@ -150,17 +174,32 @@ export async function saveApp(owner: User, input: AppPatch, existing?: App | nul
   });
 }
 
+/** Reemplaza los enlaces externos de una app conservando los que no cambian (y sus clics). */
+export async function setAppLinks(appId: string, links: LinkInput[]) {
+  const current = await db.externalLink.findMany({ where: { appId } });
+  const keep = new Set<string>();
+  const ops = links.map((l, order) => {
+    const match = current.find((c) => !keep.has(c.id) && c.platform === l.platform && c.url === l.url);
+    if (!match) return db.externalLink.create({ data: { appId, platform: l.platform, url: l.url, label: l.label || null, order } });
+    keep.add(match.id);
+    return db.externalLink.update({ where: { id: match.id }, data: { label: l.label || null, order } });
+  });
+  await db.$transaction([db.externalLink.deleteMany({ where: { appId, id: { notIn: Array.from(keep) } } }), ...ops]);
+}
+
 /** Envía a revisión o publica directamente según los ajustes del sitio. */
 export async function submitApp(app: App, actor: User): Promise<App> {
-  const [withAssets, githubReleases] = await Promise.all([
+  const [withAssets, githubReleases, links] = await Promise.all([
     db.release.count({ where: { appId: app.id, assets: { some: {} } } }),
     db.release.count({ where: { appId: app.id, source: "github" } }),
+    db.externalLink.count({ where: { appId: app.id } }),
   ]);
-  if (withAssets === 0 && !app.pwaUrl) {
+  if (links > 0 && app.priceCents > 0) throw new AppError(FREE_ONLY_MESSAGE);
+  if (withAssets === 0 && !app.pwaUrl && links === 0) {
     throw new AppError(
       app.githubOwner
-        ? "No hay releases con binarios. Crea una release en GitHub y pulsa «Sincronizar», o sube una versión directamente."
-        : "Sube una versión, conecta un repo de GitHub con releases o indica la URL de la web app antes de publicar.",
+        ? "No hay releases con binarios. Crea una release en GitHub y pulsa «Sincronizar», sube una versión directamente o añade un enlace de descarga externo."
+        : "Sube una versión, conecta un repo de GitHub con releases, añade un enlace de descarga externo o indica la URL de la web app antes de publicar.",
     );
   }
   if (app.priceCents > 0 && app.githubOwner && !app.githubPrivate && githubReleases > 0) {
@@ -200,7 +239,12 @@ export async function canDownload(app: Pick<App, "id" | "priceCents" | "ownerId"
 }
 
 export function serializeApp(
-  app: App & { category?: { slug: string } | null; tags?: { slug: string }[]; screenshots?: { url: string }[] },
+  app: App & {
+    category?: { slug: string } | null;
+    tags?: { slug: string }[];
+    screenshots?: { url: string }[];
+    links?: ExternalLink[];
+  },
   base: string,
 ) {
   return {
@@ -221,6 +265,7 @@ export function serializeApp(
     githubPrivate: app.githubPrivate,
     pwaUrl: app.pwaUrl,
     websiteUrl: app.websiteUrl,
+    links: app.links?.map(serializeLink) ?? [],
     iconUrl: app.iconUrl,
     screenshots: app.screenshots?.map((s) => s.url) ?? [],
     license: app.license,

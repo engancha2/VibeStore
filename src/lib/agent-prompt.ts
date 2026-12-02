@@ -5,22 +5,25 @@ export function agentPrompt(base: string, siteName: string, categories: string[]
   return `Quiero publicar esta app en ${siteName} (${base}). Hazlo tú usando su API.
 
 API key: {{API_KEY}}
-(guárdala como variable de entorno VIBESTORE_API_KEY y no la subas al repo)
+(guárdala como variable de entorno VIBECODERSTORE_API_KEY y no la subas al repo)
 
 Documentación completa para agentes: ${base}/llms.txt
 
 Pasos:
-1. Publica los binarios compilados de una de estas dos formas:
+1. Publica los binarios compilados de una de estas formas:
    a) Release en GitHub (ej: gh release create v1.0.0 dist/app.apk dist/app-setup.exe dist/app.dmg).
       Para una app de pago, el repo debe ser privado.
    b) Subida directa a la tienda si tengo plan de almacenamiento (GET ${base}/api/v1/storage → canUpload):
       POST /api/v1/files → PUT del archivo a la URL firmada → POST /api/v1/files/{id}/complete
       y después POST /api/v1/apps/{slug}/releases con los ids (detalles en llms.txt).
-2. Crea la ficha con POST ${base}/api/v1/apps (cabecera Authorization: Bearer $VIBESTORE_API_KEY):
+   c) Si la app es gratis y ya se descarga desde mi web, Google Play, App Store…: no subas nada,
+      añade los enlaces en la ficha con "links": [{"platform":"android","url":"https://..."}].
+2. Crea la ficha con POST ${base}/api/v1/apps (cabecera Authorization: Bearer $VIBECODERSTORE_API_KEY):
    name, tagline (1 frase), description (markdown con funciones, capturas y cómo usarla),
    category (una de: ${categories.join(", ")}),
    tags, builtWith (${BUILT_WITH.map((b) => b.id).join(", ")}),
-   platforms (${PLATFORMS.map((p) => p.id).join(", ")}), price (0 = gratis), github ("usuario/repo"), pwaUrl si es web.
+   platforms (${PLATFORMS.map((p) => p.id).join(", ")}), price (0 = gratis), github ("usuario/repo"), pwaUrl si es web,
+   links si usas enlaces externos.
 3. Sube el icono y 3-6 capturas con POST ${base}/api/v1/uploads (multipart, campo "file") y
    asígnalos con PATCH ${base}/api/v1/apps/{slug} (iconUrl, screenshots).
 4. Si usaste GitHub, sincroniza las descargas: POST ${base}/api/v1/apps/{slug}/sync

@@ -9,8 +9,10 @@ import { getSiteSettings } from "@/lib/settings";
 import { MANIFEST_FILE } from "@/lib/sync";
 import { formatBytes, formatDate, timeAgo } from "@/lib/utils";
 import {
+  addLinkAction,
   addScreenshotsAction,
   deleteAppAction,
+  deleteLinkAction,
   deleteScreenshotAction,
   submitAppAction,
   syncAppAction,
@@ -25,6 +27,7 @@ import { UploadRelease } from "@/components/UploadRelease";
 import { formatGB, getPlanState } from "@/lib/billing";
 import { storageEnabled } from "@/lib/s3";
 import { deleteUploadedReleaseAction } from "@/app/actions/storage";
+import { LINK_PLATFORM_IDS, linkLabel, MAX_LINKS } from "@/lib/links";
 
 export const metadata = { title: "Editar app" };
 
@@ -39,6 +42,7 @@ export default async function EditAppPage({ params, searchParams }: Props) {
       category: true,
       screenshots: { orderBy: { order: "asc" } },
       releases: { orderBy: { publishedAt: "desc" }, include: { assets: true } },
+      links: { orderBy: { order: "asc" } },
       _count: { select: { purchases: { where: { status: "PAID" } } } },
     },
   });
@@ -338,6 +342,71 @@ export default async function EditAppPage({ params, searchParams }: Props) {
           <Link href="/developers#manifiesto" className="link">
             Ver formato
           </Link>
+        </p>
+      </section>
+
+      {/* Enlaces de descarga externos */}
+      <section id="enlaces" className="card scroll-mt-24 space-y-5 p-6">
+        <div>
+          <h2 className="text-lg font-bold text-white">Enlaces de descarga externos</h2>
+          <p className="text-xs text-zinc-500">
+            ¿Tu app ya se descarga desde tu web, Google Play, App Store, Microsoft Store…? Añade el enlace, es gratis. Solo para apps
+            gratuitas.
+          </p>
+        </div>
+        {app.links.length > 0 && (
+          <ul className="divide-y divide-line rounded-xl border border-line">
+            {app.links.map((l) => (
+              <li key={l.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
+                <PlatformIcon platform={l.platform} className="size-4 shrink-0 text-zinc-400" />
+                <div className="min-w-0 flex-1 basis-48">
+                  <div className="truncate text-sm font-medium text-zinc-100">{linkLabel(l)}</div>
+                  <a href={l.url} target="_blank" rel="noopener noreferrer nofollow" className="block truncate text-xs text-zinc-500 hover:text-zinc-300">
+                    {l.url}
+                  </a>
+                </div>
+                <span className="shrink-0 text-xs text-zinc-500">
+                  {platformLabel(l.platform)} · {l.clickCount} {l.clickCount === 1 ? "clic" : "clics"}
+                </span>
+                <form action={deleteLinkAction.bind(null, app.id, l.id)}>
+                  <SubmitButton className="btn-ghost btn-sm" pendingText="…" confirm="¿Eliminar este enlace?">
+                    <Trash className="size-3.5" />
+                  </SubmitButton>
+                </form>
+              </li>
+            ))}
+          </ul>
+        )}
+        {app.priceCents > 0 ? (
+          <Notice tone="warn">
+            Los enlaces externos solo están disponibles en apps gratuitas: en una app de pago cualquiera podría descargarla sin pagar. Usa un
+            repo privado de GitHub o la subida directa.
+          </Notice>
+        ) : app.links.length < MAX_LINKS ? (
+          <form action={addLinkAction.bind(null, app.id)} className="grid gap-3 sm:grid-cols-[150px_minmax(0,1fr)_170px_auto] sm:items-end">
+            <Field label="Plataforma">
+              <select name="platform" className="input" defaultValue="android">
+                {LINK_PLATFORM_IDS.map((p) => (
+                  <option key={p} value={p}>
+                    {platformLabel(p)}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Enlace">
+              <input name="url" type="url" required pattern="https://.*" className="input" placeholder="https://play.google.com/store/apps/details?id=…" />
+            </Field>
+            <Field label="Texto (opcional)">
+              <input name="label" maxLength={40} className="input" placeholder="Automático" />
+            </Field>
+            <SubmitButton className="btn-secondary" pendingText="Añadiendo…">
+              Añadir
+            </SubmitButton>
+          </form>
+        ) : null}
+        <p className="text-xs text-zinc-500">
+          Google Play, App Store, TestFlight, Microsoft Store, F-Droid, Flathub, itch.io… se reconocen solos. En la ficha se muestran como
+          «Descarga externa» con su dominio, y cada clic cuenta como una descarga.
         </p>
       </section>
 

@@ -8,6 +8,7 @@ import { adminDeleteAppAction, approveAppAction, hideAppAction, rejectAppAction,
 import { AppIcon } from "@/components/AppIcon";
 import { Flash, PageHeader, StatusBadge } from "@/components/ui";
 import { SubmitButton } from "@/components/client";
+import { linkHost } from "@/lib/links";
 
 export const metadata = { title: "Apps" };
 
@@ -22,7 +23,7 @@ export default async function AdminAppsPage({ searchParams }: { searchParams: Pr
     ...(q ? { OR: [{ name: { contains: q, mode: "insensitive" } }, { owner: { username: { contains: q.toLowerCase() } } }] } : {}),
   };
   const [apps, counts] = await Promise.all([
-    db.app.findMany({ where, include: { owner: true, _count: { select: { releases: true } } }, orderBy: { updatedAt: "desc" }, take: 100 }),
+    db.app.findMany({ where, include: { owner: true, links: { select: { url: true } }, _count: { select: { releases: true } } }, orderBy: { updatedAt: "desc" }, take: 100 }),
     db.app.groupBy({ by: ["status"], _count: true }),
   ]);
   const back = `/admin/apps?status=${status}${q ? `&q=${encodeURIComponent(q)}` : ""}`;
@@ -74,7 +75,14 @@ export default async function AdminAppsPage({ searchParams }: { searchParams: Pr
                     @{a.owner.username}
                   </Link>{" "}
                   · {formatPrice(a.priceCents, a.currency)} · {a._count.releases} releases · {formatNumber(a.downloadCount)} descargas ·{" "}
-                  {a.githubOwner ? `${a.githubOwner}/${a.githubRepo}${a.githubPrivate ? " (privado)" : ""}` : a.pwaUrl ?? "sin fuente"} · actualizada{" "}
+                  {[
+                    a.githubOwner && `GitHub ${a.githubOwner}/${a.githubRepo}${a.githubPrivate ? " (privado)" : ""}`,
+                    a.pwaUrl && `web ${linkHost(a.pwaUrl)}`,
+                    a.links.length > 0 && `enlaces externos: ${Array.from(new Set(a.links.map((l) => linkHost(l.url)))).join(", ")}`,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ") || "sin fuente externa"}{" "}
+                  · actualizada{" "}
                   {timeAgo(a.updatedAt)}
                 </div>
               </div>

@@ -16,6 +16,7 @@ import { GithubIcon, PlatformIcon } from "@/components/icons";
 import { Stars } from "@/components/Stars";
 import { Flash, MarkdownView, Notice, StatusBadge } from "@/components/ui";
 import { RatingInput, SubmitButton } from "@/components/client";
+import { knownStore, linkHost, linkLabel } from "@/lib/links";
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -28,6 +29,7 @@ async function loadApp(slug: string) {
       tags: true,
       screenshots: { orderBy: { order: "asc" } },
       releases: { orderBy: { publishedAt: "desc" }, take: 10, include: { assets: { orderBy: { name: "asc" } } } },
+      links: { orderBy: { order: "asc" } },
     },
   });
 }
@@ -73,9 +75,13 @@ export default async function AppPage({ params, searchParams }: Props) {
   const storedOk = hasStored ? await canServeStoredFiles(app.ownerId) : true;
   const releases = app.releases.map((r) => ({ ...r, assets: r.assets.filter((a) => !a.fileId || storedOk) }));
   const latest = releases.find((r) => !r.prerelease && r.assets.length) ?? releases.find((r) => r.assets.length) ?? releases[0];
-  const assetsByPlatform = PLATFORMS.map((p) => ({ ...p, assets: latest?.assets.filter((a) => a.platform === p.id) ?? [] })).filter(
-    (g) => g.assets.length,
-  );
+  // Enlaces externos: solo en apps gratuitas
+  const links = app.priceCents === 0 ? app.links : [];
+  const assetsByPlatform = PLATFORMS.map((p) => ({
+    ...p,
+    assets: latest?.assets.filter((a) => a.platform === p.id) ?? [],
+    links: links.filter((l) => l.platform === p.id),
+  })).filter((g) => g.assets.length || g.links.length);
   const latestSize = latest?.assets.reduce((m, a) => Math.max(m, Number(a.size)), 0) ?? 0;
   const isPaid = app.priceCents > 0;
   const canReview = user && !isOwner && allowed;
@@ -356,6 +362,21 @@ export default async function AppPage({ params, searchParams }: Props) {
                           </div>
                         ),
                       )}
+                      {g.links.map((l) => (
+                        <a
+                          key={l.id}
+                          href={`/out/${l.id}`}
+                          target="_blank"
+                          rel="noopener nofollow"
+                          className="flex items-center gap-2 rounded-xl border border-line bg-bg px-3 py-2 text-sm transition hover:border-violet-500/50"
+                        >
+                          <ExternalLink className="size-4 shrink-0 text-violet-300" />
+                          <span className="min-w-0">
+                            <span className="block truncate text-zinc-200">{knownStore(l.url) && !l.label ? `Descargar en ${linkLabel(l)}` : linkLabel(l)}</span>
+                            <span className="block truncate text-xs text-zinc-500">Descarga externa · {linkHost(l.url)}</span>
+                          </span>
+                        </a>
+                      ))}
                     </div>
                   </div>
                 ))}
@@ -395,7 +416,7 @@ export default async function AppPage({ params, searchParams }: Props) {
             <dl className="space-y-2.5 text-sm">
               <Info label="Versión" value={latest?.tag ?? "—"} />
               <Info label="Actualizada" value={formatDate(latest?.publishedAt ?? app.updatedAt)} />
-              <Info label="Tamaño" value={formatBytes(latestSize)} />
+              <Info label="Tamaño" value={latestSize ? formatBytes(latestSize) : "—"} />
               <Info label="Plataformas" value={app.platforms.map(platformLabel).join(", ") || "—"} />
               <Info label="Licencia" value={app.license ?? "—"} />
               <Info label="Publicada" value={formatDate(app.publishedAt)} />

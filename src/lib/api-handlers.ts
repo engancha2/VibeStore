@@ -25,6 +25,7 @@ export const appInclude = {
   category: { select: { slug: true } },
   tags: { select: { slug: true } },
   screenshots: { orderBy: { order: "asc" as const }, select: { url: true } },
+  links: { orderBy: { order: "asc" as const } },
 };
 
 /** Busca una app del usuario por slug o id */

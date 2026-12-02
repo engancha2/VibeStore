@@ -14,6 +14,7 @@ import { hashPassword, verifyPassword } from "@/lib/crypto";
 import { getStripe } from "@/lib/stripe";
 import { getBaseUrl } from "@/lib/url";
 import { MAX_SCREENSHOTS } from "@/lib/constants";
+import { FREE_ONLY_MESSAGE, LinkInputSchema, MAX_LINKS } from "@/lib/links";
 import { flashUrl, isHttpUrl, str } from "@/lib/utils";
 
 async function ownedApp(appId: string, user: User) {
@@ -142,6 +143,31 @@ export async function deleteScreenshotAction(appId: string, screenshotId: string
   await ownedApp(appId, user);
   await db.screenshot.deleteMany({ where: { id: screenshotId, appId } });
   redirect(flashUrl(`/dashboard/apps/${appId}#capturas`, "ok", "Captura eliminada"));
+}
+
+export async function addLinkAction(appId: string, form: FormData) {
+  const user = await requireUser();
+  const app = await ownedApp(appId, user);
+  const back = `/dashboard/apps/${appId}#enlaces`;
+  if (app.priceCents > 0) redirect(flashUrl(back, "error", FREE_ONLY_MESSAGE));
+  const parsed = LinkInputSchema.safeParse({ platform: str(form, "platform"), url: str(form, "url"), label: str(form, "label") || undefined });
+  if (!parsed.success) redirect(flashUrl(back, "error", parsed.error.issues.map((i) => i.message).join(". ")));
+  const existing = await db.externalLink.findMany({ where: { appId }, orderBy: { order: "asc" } });
+  if (existing.length >= MAX_LINKS) redirect(flashUrl(back, "error", `Máximo ${MAX_LINKS} enlaces por app`));
+  const { platform, url, label } = parsed.data;
+  if (existing.some((l) => l.platform === platform && l.url === url)) redirect(flashUrl(back, "error", "Ese enlace ya está añadido"));
+  await db.externalLink.create({ data: { appId, platform, url, label: label || null, order: existing.length } });
+  if (!app.platforms.includes(platform)) await db.app.update({ where: { id: appId }, data: { platforms: [...app.platforms, platform] } });
+  revalidatePath(`/apps/${app.slug}`);
+  redirect(flashUrl(back, "ok", "Enlace añadido"));
+}
+
+export async function deleteLinkAction(appId: string, linkId: string) {
+  const user = await requireUser();
+  const app = await ownedApp(appId, user);
+  await db.externalLink.deleteMany({ where: { id: linkId, appId } });
+  revalidatePath(`/apps/${app.slug}`);
+  redirect(flashUrl(`/dashboard/apps/${appId}#enlaces`, "ok", "Enlace eliminado"));
 }
 
 export async function syncAppAction(appId: string) {

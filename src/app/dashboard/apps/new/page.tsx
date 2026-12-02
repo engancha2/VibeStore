@@ -30,8 +30,8 @@ export default async function NewAppPage({ searchParams }: { searchParams: Promi
           <input name="tagline" required minLength={5} maxLength={120} className="input" placeholder="Toma notas en markdown y sincronízalas entre dispositivos" />
         </Field>
         <Field
-          label="Repositorio de GitHub"
-          help="usuario/repo o la URL. Las descargas salen de sus Releases (.apk, .exe, .msi, .dmg, .AppImage, .deb…). Para apps de pago usa un repo privado."
+          label="Repositorio de GitHub (opcional)"
+          help="usuario/repo o la URL. Las descargas salen de sus Releases (.apk, .exe, .msi, .dmg, .AppImage, .deb…). Para apps de pago usa un repo privado. ¿Sin GitHub? Después podrás subir los binarios o añadir enlaces de descarga externos (tu web, Google Play, App Store…)."
         >
           <input name="github" className="input" placeholder="usuario/mi-app" />
         </Field>

@@ -1,5 +1,6 @@
 import { BUILT_WITH, PLATFORMS } from "./constants";
 import { MANIFEST_FILE } from "./sync";
+import { LINK_PLATFORM_IDS } from "./links";
 
 export function manifestExample(categories: string[]) {
   return JSON.stringify(
@@ -33,8 +34,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          curl -fsS -X POST "${base}/api/v1/apps/\${{ vars.VIBESTORE_SLUG }}/sync" \\
-            -H "Authorization: Bearer \${{ secrets.VIBESTORE_API_KEY }}"`;
+          curl -fsS -X POST "${base}/api/v1/apps/\${{ vars.VIBECODERSTORE_SLUG }}/sync" \\
+            -H "Authorization: Bearer \${{ secrets.VIBECODERSTORE_API_KEY }}"`;
 }
 
 export function llmsTxt(base: string, siteName: string, categories: string[]) {
@@ -42,12 +43,13 @@ export function llmsTxt(base: string, siteName: string, categories: string[]) {
 
 > ${siteName} es una tienda de apps creadas por vibecoders (Android, iOS, Windows, macOS, Linux y web/PWA).
 > Esta API permite a un agente crear y publicar la ficha de una app en nombre de su usuario.
-> Las descargas se sirven desde las Releases de GitHub del repo de la app.
+> Las descargas pueden venir de las Releases de GitHub, de binarios subidos a la tienda (con plan de almacenamiento)
+> o de enlaces externos (web del dev, Google Play, App Store…; solo apps gratuitas).
 
 ## Autenticación
 Todas las rutas /api/v1 (salvo /meta) requieren la cabecera:
   Authorization: Bearer vbs_xxxxxxxx
-El usuario genera la key en ${base}/dashboard/keys. Nunca la escribas en el repo: usa una variable de entorno (VIBESTORE_API_KEY).
+El usuario genera la key en ${base}/dashboard/keys. Nunca la escribas en el repo: usa una variable de entorno (VIBECODERSTORE_API_KEY).
 
 ## Flujo recomendado
 1. Compila la app y crea una release en GitHub con los binarios:
@@ -55,6 +57,7 @@ El usuario genera la key en ${base}/dashboard/keys. Nunca la escribas en el repo
    Extensiones reconocidas: .apk (Android), .ipa (iOS), .exe .msi .msix .appx (Windows), .dmg .pkg .app.zip (macOS),
    .AppImage .deb .rpm .flatpak .snap (Linux). Los .zip/.tar.gz se detectan si el nombre incluye windows/mac/linux.
    Apps de pago: el repo DEBE ser privado y el usuario debe conectar GitHub con acceso a repos privados.
+   ¿Sin GitHub? Usa la subida directa (abajo) o, si la app es gratis y ya se descarga en otro sitio, enlaces externos (campo "links").
 2. POST ${base}/api/v1/apps  (JSON) → crea la ficha y sincroniza las releases si envías "github".
 3. POST ${base}/api/v1/uploads (multipart, campo "file") → sube icono y capturas (PNG/JPG/WebP/GIF, máx. 5 MB). Devuelve {"url"}.
 4. PATCH ${base}/api/v1/apps/{slug} → {"iconUrl": "...", "screenshots": ["...", "..."]}
@@ -88,6 +91,17 @@ Para usuarios con plan de almacenamiento (ver ${base}/dashboard/storage). Compru
 Errores: 402 = sin plan o sin espacio, 422 = formato/tamaño no válido. Extensiones: .apk .ipa .exe .msi .msix .appx .dmg .pkg
 .AppImage .deb .rpm .flatpak .snap .zip .tar.gz .tgz .tar.xz .7z
 
+## Enlaces de descarga externos (sin GitHub ni plan)
+Si la app ya se descarga desde la web del desarrollador o desde otra tienda, añade los enlaces en la ficha.
+Solo en apps gratuitas (price 0). Cada clic se cuenta como descarga y se muestra como «Descarga externa · dominio».
+PATCH /api/v1/apps/{slug} {"links":[
+  {"platform":"android","url":"https://play.google.com/store/apps/details?id=com.ejemplo.app"},
+  {"platform":"ios","url":"https://apps.apple.com/app/id123456789"},
+  {"platform":"windows","url":"https://ejemplo.com/descargas/app-setup.exe","label":"Instalador para Windows"}
+]}
+Envía siempre la lista completa (reemplaza la anterior; [] los borra). Máx. 12, solo https.
+Google Play, App Store, TestFlight, Microsoft Store, F-Droid, Flathub, itch.io… se reconocen y se rotulan solos.
+
 ## Campos de la ficha (POST/PATCH)
 name         string 2-60 (obligatorio al crear)
 tagline      string 5-120, una frase (obligatorio al crear)
@@ -100,6 +114,7 @@ price        número en euros, 0 = gratis
 github       "usuario/repo" o URL del repo
 pwaUrl       URL https de la web app (añade la plataforma "web")
 websiteUrl   URL del proyecto
+links        [{platform, url, label?}] enlaces de descarga externos (solo apps gratis). platform: ${LINK_PLATFORM_IDS.join(", ")}
 iconUrl      URL devuelta por /uploads o URL https
 screenshots  string[] de URLs (máx. 10, en orden)
 license      p. ej. "MIT"
@@ -107,7 +122,7 @@ slug         opcional; se genera a partir del nombre
 
 ## Ejemplo
 curl -X POST ${base}/api/v1/apps \\
-  -H "Authorization: Bearer $VIBESTORE_API_KEY" -H "Content-Type: application/json" \\
+  -H "Authorization: Bearer $VIBECODERSTORE_API_KEY" -H "Content-Type: application/json" \\
   -d '{"name":"Notas Rápidas","tagline":"Notas markdown offline","category":"${categories[0] ?? "productividad"}","github":"usuario/notas","builtWith":["claude-code"],"price":0}'
 
 ## Manifiesto ${MANIFEST_FILE} (opcional)

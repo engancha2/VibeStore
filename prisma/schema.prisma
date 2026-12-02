@@ -60,21 +60,21 @@ model User {
 
 /// Planes de almacenamiento para subir binarios directamente (sin GitHub)
 model Plan {
-  id            String         @id @default(cuid())
-  name          String
-  description   String?
-  priceCents    Int
-  currency      String         @default("eur")
-  storageBytes  BigInt
-  maxFileBytes  BigInt
-  active        Boolean        @default(true)
-  order         Int            @default(0)
+  id              String         @id @default(cuid())
+  name            String
+  description     String?
+  priceCents      Int
+  currency        String         @default("eur")
+  storageBytes    BigInt
+  maxFileBytes    BigInt
+  active          Boolean        @default(true)
+  order           Int            @default(0)
   /// Producto/precio creados en Stripe (se regeneran si cambia el precio)
   stripeProductId String?
   stripePriceId   String?
   stripePriceKey  String?
-  createdAt     DateTime       @default(now())
-  subscriptions Subscription[]
+  createdAt       DateTime       @default(now())
+  subscriptions   Subscription[]
 }
 
 /// Suscripción de un usuario a un plan. provider: stripe | dev | manual
@@ -215,18 +215,35 @@ model App {
   updatedAt       DateTime  @updatedAt
 
   ownerId     String
-  owner       User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  owner       User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   categoryId  String?
-  category    Category?    @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  category    Category?      @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   tags        Tag[]
   screenshots Screenshot[]
   releases    Release[]
   reviews     Review[]
   purchases   Purchase[]
   downloads   Download[]
+  links       ExternalLink[]
 
   @@index([status, publishedAt])
   @@index([ownerId])
+}
+
+/// Enlace de descarga externo (web del dev, Google Play, App Store…). Solo en apps gratuitas.
+model ExternalLink {
+  id         String   @id @default(cuid())
+  appId      String
+  platform   String
+  url        String
+  /// texto opcional; si falta se deduce del dominio (Google Play, App Store…)
+  label      String?
+  order      Int      @default(0)
+  clickCount Int      @default(0)
+  createdAt  DateTime @default(now())
+  app        App      @relation(fields: [appId], references: [id], onDelete: Cascade)
+
+  @@index([appId])
 }
 
 model Screenshot {

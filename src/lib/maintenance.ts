@@ -57,13 +57,14 @@ export async function runMaintenance() {
     const age = now - since.getTime();
 
     if (age > GRACE_DAYS * DAY) {
-      // Ocultamos las apps que solo se descargan desde la tienda (sin GitHub ni web)
+      // Ocultamos las apps que solo se descargan desde la tienda (sin GitHub, web ni enlaces externos)
       const res = await db.app.updateMany({
         where: {
           ownerId: owner.id,
           status: "PUBLISHED",
           githubOwner: null,
           pwaUrl: null,
+          links: { none: {} },
           releases: { some: { source: "upload" } },
         },
         data: { status: "HIDDEN", billingHidden: true },

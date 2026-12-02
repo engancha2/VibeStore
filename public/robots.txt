@@ -3,4 +3,5 @@ Disallow: /admin
 Disallow: /dashboard
 Disallow: /api/
 Disallow: /download/
+Disallow: /out/
 Allow: /

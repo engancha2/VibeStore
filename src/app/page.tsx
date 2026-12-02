@@ -121,7 +121,7 @@ export default async function HomePage() {
             </div>
             <pre className="scrollbar-thin overflow-x-auto rounded-xl border border-line bg-bg p-5 text-xs leading-6 text-zinc-300">
 {`> Publica esta app en ${site.name}.
-  Usa la API key de $VIBESTORE_KEY
+  Usa la API key de $VIBECODERSTORE_API_KEY
 
 ● Creando release v1.0.0 en GitHub…
 ● POST /api/v1/apps  → "mi-app" creada
