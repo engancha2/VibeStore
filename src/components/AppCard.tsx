@@ -17,26 +17,16 @@ export function AppCard({ app }: { app: AppCardData }) {
       <div className="flex items-start gap-3">
         <AppIcon name={app.name} iconUrl={app.iconUrl} accentColor={app.accentColor} size={56} />
         <div className="min-w-0 flex-1">
-          <h3 className="truncate font-semibold text-zinc-100 group-hover:text-white">{app.name}</h3>
+          {/* El nombre se ve siempre entero: si no cabe, salta de línea */}
+          <h3 className="leading-snug font-semibold break-words text-zinc-100 group-hover:text-white">{app.name}</h3>
           <p className="truncate text-xs text-zinc-500">@{app.owner.username}</p>
           <div className="mt-1">
             <RatingInline avg={app.ratingAvg} count={app.ratingCount} />
           </div>
         </div>
-        <span
-          className={
-            {
-              paid: "badge shrink-0 bg-amber-400/10 text-amber-300",
-              plans: "badge shrink-0 bg-sky-400/10 text-sky-300",
-              free: "badge shrink-0 bg-emerald-400/10 text-emerald-300",
-            }[priceTone(app)]
-          }
-        >
-          {priceLabel(app)}
-        </span>
       </div>
       <p className="line-clamp-2 min-h-10 text-sm text-zinc-400">{app.tagline}</p>
-      <div className="mt-auto flex items-center justify-between gap-2 text-zinc-500">
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-2 text-zinc-500">
         <div className="flex items-center gap-1.5">
           {app.platforms.slice(0, 6).map((p) => (
             <span key={p} title={platformLabel(p)}>
@@ -44,10 +34,23 @@ export function AppCard({ app }: { app: AppCardData }) {
             </span>
           ))}
         </div>
-        <span className="inline-flex items-center gap-1 text-xs">
-          <Download className="size-3.5" />
-          {formatNumber(app.downloadCount)}
-        </span>
+        <div className="ml-auto flex items-center gap-2.5">
+          <span
+            className={
+              {
+                paid: "badge bg-amber-400/10 text-amber-300",
+                plans: "badge bg-sky-400/10 text-sky-300",
+                free: "badge bg-emerald-400/10 text-emerald-300",
+              }[priceTone(app)]
+            }
+          >
+            {priceLabel(app)}
+          </span>
+          <span className="inline-flex items-center gap-1 text-xs">
+            <Download className="size-3.5" />
+            {formatNumber(app.downloadCount)}
+          </span>
+        </div>
       </div>
     </Link>
   );

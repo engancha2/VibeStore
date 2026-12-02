@@ -1,4 +1,3 @@
-import { Globe } from "lucide-react";
 
 export function GithubIcon({ className = "size-4" }: { className?: string }) {
   return (
@@ -68,21 +67,34 @@ function IosLogo({ className }: { className?: string }) {
 function LinuxLogo({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" className={className} aria-hidden>
-      <ellipse cx="12" cy="12.6" rx="6.6" ry="9" fill="#2A2A2E" stroke="#71717A" strokeWidth=".6" />
-      <ellipse cx="12" cy="15.2" rx="4.3" ry="5.6" fill="#F4F4F5" />
-      <ellipse cx="10.2" cy="7.4" rx="1.15" ry="1.35" fill="#F4F4F5" />
-      <ellipse cx="13.8" cy="7.4" rx="1.15" ry="1.35" fill="#F4F4F5" />
-      <circle cx="10.4" cy="7.6" r=".55" fill="#111" />
-      <circle cx="13.6" cy="7.6" r=".55" fill="#111" />
-      <ellipse cx="12" cy="9.9" rx="1.9" ry="1.05" fill="#FDB515" />
-      <ellipse cx="8.3" cy="21.4" rx="2.7" ry="1.25" fill="#FDB515" />
-      <ellipse cx="15.7" cy="21.4" rx="2.7" ry="1.25" fill="#FDB515" />
+      {/* contorno claro para que el cuerpo negro se distinga sobre fondo oscuro */}
+      <circle cx="12" cy="7.2" r="5.6" fill="#D4D4D8" />
+      <ellipse cx="12" cy="14.6" rx="7.6" ry="8.2" fill="#D4D4D8" />
+      <circle cx="12" cy="7.2" r="4.8" fill="#111113" />
+      <ellipse cx="12" cy="14.6" rx="6.8" ry="7.4" fill="#111113" />
+      <ellipse cx="12" cy="15.8" rx="4.6" ry="5.5" fill="#FAFAFA" />
+      <ellipse cx="10.3" cy="6.6" rx="1.25" ry="1.5" fill="#FAFAFA" />
+      <ellipse cx="13.7" cy="6.6" rx="1.25" ry="1.5" fill="#FAFAFA" />
+      <circle cx="10.5" cy="6.9" r=".6" fill="#111113" />
+      <circle cx="13.5" cy="6.9" r=".6" fill="#111113" />
+      <ellipse cx="12" cy="9.4" rx="2.1" ry="1.15" fill="#FDB515" />
+      <ellipse cx="8.2" cy="21.8" rx="3" ry="1.4" fill="#FDB515" />
+      <ellipse cx="15.8" cy="21.8" rx="3" ry="1.4" fill="#FDB515" />
     </svg>
   );
 }
 
+/** Web / PWA: globo terráqueo azul relleno, al estilo de los demás logos */
 function WebLogo({ className }: { className?: string }) {
-  return <Globe className={className} color="#38BDF8" strokeWidth={2.2} aria-hidden />;
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden>
+      <circle cx="12" cy="12" r="10.6" fill="#1D8CF8" />
+      <g fill="none" stroke="#E0F2FE" strokeWidth="1.3" strokeLinecap="round">
+        <ellipse cx="12" cy="12" rx="4.3" ry="10.6" />
+        <path d="M1.6 12h20.8M3.4 6.9h17.2M3.4 17.1h17.2M12 1.4v21.2" />
+      </g>
+    </svg>
+  );
 }
 
 export function PlatformIcon({ platform, className = "size-4" }: { platform: string; className?: string }) {
