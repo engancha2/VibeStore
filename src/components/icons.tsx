@@ -1,4 +1,4 @@
-import { Globe, Laptop, Monitor, Smartphone, TabletSmartphone, Terminal, type LucideProps } from "lucide-react";
+import { Globe } from "lucide-react";
 
 export function GithubIcon({ className = "size-4" }: { className?: string }) {
   return (
@@ -19,16 +19,85 @@ export function GoogleIcon({ className = "size-4" }: { className?: string }) {
   );
 }
 
-const PLATFORM_ICONS: Record<string, React.ComponentType<LucideProps>> = {
-  android: Smartphone,
-  ios: TabletSmartphone,
-  windows: Monitor,
-  macos: Laptop,
-  linux: Terminal,
-  web: Globe,
-};
+/* ───────── Iconos de plataforma con sus colores reconocibles ───────── */
+
+const APPLE_PATH =
+  "M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701";
+
+function WindowsLogo({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden>
+      <path fill="#0078D4" d="M2 3.5 10.5 2.3v8.9H2zM11.6 2.15 22 .7v10.5H11.6zM2 12.3h8.5v8.9L2 20zM11.6 12.3H22v10.5L11.6 21.4z" />
+    </svg>
+  );
+}
+
+function AndroidLogo({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden>
+      <g stroke="#3DDC84" strokeWidth="1.6" strokeLinecap="round">
+        <path d="m6.6 8.4-1.8-3.1M17.4 8.4l1.8-3.1" />
+      </g>
+      <path fill="#3DDC84" d="M1.8 18.2a10.2 10.2 0 0 1 20.4 0z" />
+      <circle cx="7.6" cy="14.2" r="1.15" fill="#0b0b10" />
+      <circle cx="16.4" cy="14.2" r="1.15" fill="#0b0b10" />
+    </svg>
+  );
+}
+
+function AppleLogo({ className, color }: { className?: string; color: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden>
+      <path fill={color} d={APPLE_PATH} />
+    </svg>
+  );
+}
+
+/** iOS: un móvil con la manzana dentro, para distinguirlo de macOS */
+function IosLogo({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden>
+      <rect x="4.2" y="0.9" width="15.6" height="22.2" rx="3.4" fill="none" stroke="#E5E5EA" strokeWidth="1.4" />
+      <g transform="translate(6.1 5.4) scale(0.5)">
+        <path fill="#E5E5EA" d={APPLE_PATH} />
+      </g>
+    </svg>
+  );
+}
+
+function LinuxLogo({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden>
+      <ellipse cx="12" cy="12.6" rx="6.6" ry="9" fill="#2A2A2E" stroke="#71717A" strokeWidth=".6" />
+      <ellipse cx="12" cy="15.2" rx="4.3" ry="5.6" fill="#F4F4F5" />
+      <ellipse cx="10.2" cy="7.4" rx="1.15" ry="1.35" fill="#F4F4F5" />
+      <ellipse cx="13.8" cy="7.4" rx="1.15" ry="1.35" fill="#F4F4F5" />
+      <circle cx="10.4" cy="7.6" r=".55" fill="#111" />
+      <circle cx="13.6" cy="7.6" r=".55" fill="#111" />
+      <ellipse cx="12" cy="9.9" rx="1.9" ry="1.05" fill="#FDB515" />
+      <ellipse cx="8.3" cy="21.4" rx="2.7" ry="1.25" fill="#FDB515" />
+      <ellipse cx="15.7" cy="21.4" rx="2.7" ry="1.25" fill="#FDB515" />
+    </svg>
+  );
+}
+
+function WebLogo({ className }: { className?: string }) {
+  return <Globe className={className} color="#38BDF8" strokeWidth={2.2} aria-hidden />;
+}
 
 export function PlatformIcon({ platform, className = "size-4" }: { platform: string; className?: string }) {
-  const Icon = PLATFORM_ICONS[platform] ?? Globe;
-  return <Icon className={className} aria-hidden />;
+  switch (platform) {
+    case "windows":
+      return <WindowsLogo className={className} />;
+    case "android":
+      return <AndroidLogo className={className} />;
+    case "macos":
+      return <AppleLogo className={className} color="#C7C7CC" />;
+    case "ios":
+      return <IosLogo className={className} />;
+    case "linux":
+      return <LinuxLogo className={className} />;
+    default:
+      return <WebLogo className={className} />;
+  }
 }

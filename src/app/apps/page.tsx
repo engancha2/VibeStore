@@ -47,6 +47,11 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
   if (filters.platform) activeChips.push({ label: platformLabel(filters.platform), key: "platform" });
   if (filters.category) activeChips.push({ label: categories.find((c) => c.slug === filters.category)?.name ?? filters.category, key: "category" });
   if (filters.price) activeChips.push({ label: { free: "Gratis", plans: "Con planes", paid: "De pago" }[filters.price], key: "price" });
+  const PRICE_TABS = [
+    { id: undefined, label: "Todas" },
+    { id: "free", label: "Gratis" },
+    { id: "paid", label: "De pago" },
+  ] as const;
   if (filters.builtWith) activeChips.push({ label: `Hecha con ${builtWithLabel(filters.builtWith)}`, key: "built" });
   if (filters.tag) activeChips.push({ label: `#${filters.tag}`, key: "tag" });
 
@@ -65,9 +70,6 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
         </FilterLink>
         <FilterLink href={toggle("price", "free")} active={filters.price === "free"}>
           Gratis
-        </FilterLink>
-        <FilterLink href={toggle("price", "plans")} active={filters.price === "plans"}>
-          Gratis con planes / suscripción
         </FilterLink>
         <FilterLink href={toggle("price", "paid")} active={filters.price === "paid"}>
           De pago
@@ -131,6 +133,21 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
                 </Link>
               )}
             </div>
+            <div className="flex flex-wrap gap-2">
+            <div className="flex gap-1 rounded-xl border border-line bg-surface p-1" aria-label="Precio">
+              {PRICE_TABS.map((t) => (
+                <Link
+                  key={t.label}
+                  href={href({ price: t.id, page: undefined })}
+                  className={cn(
+                    "rounded-lg px-3 py-1.5 text-xs font-medium",
+                    filters.price === t.id ? "bg-violet-500/20 text-violet-200" : "text-zinc-400 hover:text-white",
+                  )}
+                >
+                  {t.label}
+                </Link>
+              ))}
+            </div>
             <div className="flex flex-wrap gap-1 rounded-xl border border-line bg-surface p-1">
               {SORTS.map((s) => (
                 <Link
@@ -144,6 +161,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
                   {s.label}
                 </Link>
               ))}
+            </div>
             </div>
           </div>
 

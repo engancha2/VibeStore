@@ -55,9 +55,10 @@ export function buildWhere(f: CatalogFilters): Prisma.AppWhereInput {
   if (f.builtWith) and.push({ builtWith: { has: f.builtWith } });
   if (f.category) and.push({ category: { slug: f.category } });
   if (f.tag) and.push({ tags: { some: { slug: f.tag } } });
-  if (f.price === "free") and.push({ pricingModel: "free" });
+  // Gratis: se puede empezar a usar sin pagar (incluye las que tienen planes). De pago: pago único o suscripción.
+  if (f.price === "free") and.push({ pricingModel: { in: ["free", "freemium"] } });
   if (f.price === "plans") and.push({ pricingModel: { in: ["freemium", "subscription"] } });
-  if (f.price === "paid") and.push({ pricingModel: "paid" });
+  if (f.price === "paid") and.push({ pricingModel: { in: ["paid", "subscription"] } });
   if (and.length) where.AND = and;
   return where;
 }
