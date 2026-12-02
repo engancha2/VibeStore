@@ -4,6 +4,7 @@ import { db } from "./db";
 import { DELETE_AFTER_DAYS, GRACE_DAYS, lapseDate, restoreBillingHiddenApps } from "./billing";
 import { deleteStoredFiles } from "./uploads";
 import { notifyAdmins } from "./notify";
+import { runHealthChecks, type HealthReport } from "./health";
 
 const DAY = 86400_000;
 
@@ -17,10 +18,16 @@ export function cronSecret() {
  *  - borra subidas a medias (> 24 h en «pending»)
  *  - planes vencidos: marca la fecha, oculta las apps tras 30 días de gracia y borra los binarios a los 90
  *  - planes renovados: vuelve a publicar lo que se ocultó
+ *  - una vez al día: comprobación de las descargas de las apps publicadas (ver health.ts)
  */
 export async function runMaintenance() {
   const now = Date.now();
-  const report = { abandoned: 0, hiddenApps: 0, deletedFiles: 0, restoredUsers: 0 };
+  const report: { abandoned: number; hiddenApps: number; deletedFiles: number; restoredUsers: number; health?: HealthReport | null } = {
+    abandoned: 0,
+    hiddenApps: 0,
+    deletedFiles: 0,
+    restoredUsers: 0,
+  };
 
   const abandoned = await db.storedFile.findMany({
     where: { status: "pending", createdAt: { lt: new Date(now - DAY) } },
@@ -78,6 +85,8 @@ export async function runMaintenance() {
       report.deletedFiles += files.length;
     }
   }
+
+  report.health = await runHealthChecks();
 
   if (report.hiddenApps || report.deletedFiles) {
     await notifyAdmins(`🧹 Mantenimiento: ${report.hiddenApps} apps ocultadas por impago, ${report.deletedFiles} archivos borrados.`);

@@ -11,6 +11,7 @@ import { APP_STATUS_LABEL, builtWithLabel, platformLabel, PLATFORMS } from "@/li
 import { formatBytes, formatDate, formatNumber, formatPrice, timeAgo } from "@/lib/utils";
 import { checkoutAction, deleteMyReviewAction, replyReviewAction, reportAppAction, submitReviewAction } from "@/app/actions/store";
 import { REPORT_REASONS } from "@/lib/reports";
+import { HIDE_AFTER_DAYS } from "@/lib/health";
 import { AppIcon, Avatar } from "@/components/AppIcon";
 import { AppGrid } from "@/components/AppCard";
 import { GithubIcon, PlatformIcon } from "@/components/icons";
@@ -79,7 +80,8 @@ export default async function AppPage({ params, searchParams }: Props) {
   const releases = app.releases.map((r) => ({ ...r, assets: r.assets.filter((a) => !a.fileId || storedOk) }));
   const latest = releases.find((r) => !r.prerelease && r.assets.length) ?? releases.find((r) => r.assets.length) ?? releases[0];
   // Enlaces externos: solo en apps gratuitas
-  const links = app.priceCents === 0 ? app.links : [];
+  // (los enlaces que llevan días sin funcionar dejan de mostrarse)
+  const links = app.priceCents === 0 ? app.links.filter((l) => l.failures < HIDE_AFTER_DAYS) : [];
   const assetsByPlatform = PLATFORMS.map((p) => ({
     ...p,
     assets: latest?.assets.filter((a) => a.platform === p.id) ?? [],

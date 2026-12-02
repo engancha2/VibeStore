@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
+import { runHealthChecks } from "@/lib/health";
 import { recomputeRating } from "@/lib/apps";
 import { deleteAppStoredFiles } from "@/lib/uploads";
 import { configureCors, getStorage, testBucket } from "@/lib/s3";
@@ -357,6 +358,22 @@ export async function runMaintenanceAction() {
       PLANS,
       "ok",
       `Mantenimiento hecho: ${r.abandoned} subidas abandonadas borradas, ${r.hiddenApps} apps ocultadas, ${r.deletedFiles} archivos borrados, ${r.restoredUsers} usuarios restaurados.`,
+    ),
+  );
+}
+
+/** Lanza ya la comprobación de descargas de todas las apps publicadas */
+export async function runHealthChecksAction() {
+  await requireAdmin();
+  const r = await runHealthChecks({ force: true });
+  revalidatePath("/");
+  redirect(
+    flashUrl(
+      "/admin/apps?status=ALL",
+      "ok",
+      r
+        ? `Comprobación hecha: ${r.checked} apps revisadas, ${r.failing} con descargas caídas, ${r.hidden} ocultadas, ${r.restored} republicadas.`
+        : "Comprobación hecha.",
     ),
   );
 }

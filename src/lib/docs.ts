@@ -103,6 +103,11 @@ PATCH /api/v1/apps/{slug} {"links":[
 Envía siempre la lista completa (reemplaza la anterior; [] los borra). Máx. 12, solo https.
 Google Play, App Store, TestFlight, Microsoft Store, F-Droid, Flathub, itch.io… se reconocen y se rotulan solos.
 
+## Comprobación diaria
+Cada día la tienda abre la web app, los enlaces externos y el repo de GitHub de cada app publicada. Un enlace que
+falla 3 días seguidos deja de mostrarse; si una app no tiene ninguna descarga que funcione durante 3 días, se oculta
+y se vuelve a publicar sola cuando funcionen. El estado aparece en GET /api/v1/apps/{slug} → "health".
+
 ## Campos de la ficha (POST/PATCH)
 name         string 2-60 (obligatorio al crear)
 tagline      string 5-120, una frase (obligatorio al crear)

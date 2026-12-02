@@ -232,8 +232,8 @@ export async function submitApp(app: App, actor: User): Promise<App> {
   const updated = await db.app.update({
     where: { id: app.id },
     data: autoPublish
-      ? { status: "PUBLISHED", publishedAt: app.publishedAt ?? new Date(), rejectionReason: null }
-      : { status: "PENDING", rejectionReason: null },
+      ? { status: "PUBLISHED", publishedAt: app.publishedAt ?? new Date(), rejectionReason: null, healthHidden: false, healthFailures: 0 }
+      : { status: "PENDING", rejectionReason: null, healthHidden: false, healthFailures: 0 },
   });
   await notifyAdmins(
     autoPublish
@@ -297,6 +297,7 @@ export function serializeApp(
     downloads: app.downloadCount,
     rating: { average: Number(app.ratingAvg.toFixed(2)), count: app.ratingCount },
     lastSyncedAt: app.lastSyncedAt,
+    health: { checkedAt: app.healthCheckedAt, failingDays: app.healthFailures, hiddenByCheck: app.healthHidden, error: app.healthError },
     syncError: app.syncError,
     rejectionReason: app.rejectionReason,
     createdAt: app.createdAt,

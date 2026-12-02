@@ -29,6 +29,7 @@ import { storageEnabled } from "@/lib/s3";
 import { deleteUploadedReleaseAction } from "@/app/actions/storage";
 import { LINK_PLATFORM_IDS, linkLabel, MAX_LINKS } from "@/lib/links";
 import { PRICING_MODELS, pricingModelInfo } from "@/lib/pricing";
+import { HIDE_AFTER_DAYS } from "@/lib/health";
 
 export const metadata = { title: "Editar app" };
 
@@ -101,6 +102,15 @@ export default async function EditAppPage({ params, searchParams }: Props) {
       {app.status === "REJECTED" && app.rejectionReason && (
         <Notice tone="warn">
           <strong>Rechazada:</strong> {app.rejectionReason}. Corrige la ficha y vuelve a enviarla.
+        </Notice>
+      )}
+      {!app.healthHidden && (app.healthFailures > 0 || app.links.some((l) => l.failures > 0)) && (
+        <Notice tone="warn">
+          <strong>La comprobación diaria no consigue abrir {app.healthFailures > 0 ? "ninguna de las descargas" : "algún enlace"} de tu app.</strong>{" "}
+          {app.healthFailures > 0
+            ? `Si sigue así ${HIDE_AFTER_DAYS - app.healthFailures} ${HIDE_AFTER_DAYS - app.healthFailures === 1 ? "día" : "días"} más, se ocultará del catálogo hasta que vuelvan a funcionar.`
+            : `Los enlaces que fallan ${HIDE_AFTER_DAYS} días seguidos dejan de mostrarse en la ficha.`}
+          {app.healthError && <span className="mt-1 block font-mono text-xs whitespace-pre-line opacity-80">{app.healthError}</span>}
         </Notice>
       )}
       {app.status === "HIDDEN" && app.rejectionReason && (
@@ -382,6 +392,12 @@ export default async function EditAppPage({ params, searchParams }: Props) {
                   <a href={l.url} target="_blank" rel="noopener noreferrer nofollow" className="block truncate text-xs text-zinc-500 hover:text-zinc-300">
                     {l.url}
                   </a>
+                  {l.failures > 0 && (
+                    <span className="block text-xs text-red-300">
+                      ⚠ {l.lastError ?? "No responde"} · {l.failures} {l.failures === 1 ? "día" : "días"}
+                      {l.failures >= HIDE_AFTER_DAYS ? " · oculto en la ficha" : ""}
+                    </span>
+                  )}
                 </div>
                 <span className="shrink-0 text-xs text-zinc-500">
                   {platformLabel(l.platform)} · {l.clickCount} {l.clickCount === 1 ? "clic" : "clics"}

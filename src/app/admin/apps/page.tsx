@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 import { APP_STATUS_LABEL } from "@/lib/constants";
 import { formatNumber, timeAgo, cn } from "@/lib/utils";
 import { priceLabel } from "@/lib/pricing";
-import { adminDeleteAppAction, approveAppAction, hideAppAction, rejectAppAction, toggleFeaturedAction } from "@/app/actions/admin";
+import { adminDeleteAppAction, approveAppAction, hideAppAction, rejectAppAction, runHealthChecksAction, toggleFeaturedAction } from "@/app/actions/admin";
 import { AppIcon } from "@/components/AppIcon";
 import { Flash, PageHeader, StatusBadge } from "@/components/ui";
 import { SubmitButton } from "@/components/client";
@@ -32,7 +32,17 @@ export default async function AdminAppsPage({ searchParams }: { searchParams: Pr
 
   return (
     <div>
-      <PageHeader title="Apps" subtitle="Modera, destaca u oculta apps del catálogo." />
+      <PageHeader
+        title="Apps"
+        subtitle="Modera, destaca u oculta apps del catálogo. Cada día se comprueba que sus descargas sigan funcionando."
+        actions={
+          <form action={runHealthChecksAction}>
+            <SubmitButton className="btn-secondary btn-sm" pendingText="Comprobando descargas…">
+              Comprobar descargas ahora
+            </SubmitButton>
+          </form>
+        }
+      />
       <Flash searchParams={sp} />
 
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -68,6 +78,15 @@ export default async function AdminAppsPage({ searchParams }: { searchParams: Pr
                     {a.name}
                   </Link>
                   <StatusBadge status={a.status} label={APP_STATUS_LABEL[a.status]} />
+                  {a.healthHidden ? (
+                    <span className="badge bg-red-500/15 text-red-300">Oculta: descargas caídas</span>
+                  ) : a.healthFailures > 0 ? (
+                    <span className="badge bg-red-500/15 text-red-300">
+                      Descargas caídas ({a.healthFailures} {a.healthFailures === 1 ? "día" : "días"})
+                    </span>
+                  ) : a.healthError ? (
+                    <span className="badge bg-amber-500/15 text-amber-300">Algún enlace falla</span>
+                  ) : null}
                   {a.featured && <span className="badge bg-violet-500/20 text-violet-200">Destacada</span>}
                 </div>
                 <div className="truncate text-sm text-zinc-400">{a.tagline}</div>

@@ -215,6 +215,12 @@ model App {
   rejectionReason String?
   /// oculta automáticamente porque el plan de almacenamiento del dueño venció
   billingHidden   Boolean   @default(false)
+  /// comprobación diaria: días seguidos sin ninguna descarga que funcione
+  healthFailures  Int       @default(0)
+  healthError     String?
+  healthCheckedAt DateTime?
+  /// oculta automáticamente porque sus descargas no funcionan (se republica sola si vuelven)
+  healthHidden    Boolean   @default(false)
   publishedAt     DateTime?
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
@@ -238,16 +244,20 @@ model App {
 
 /// Enlace de descarga externo (web del dev, Google Play, App Store…). Solo en apps gratuitas.
 model ExternalLink {
-  id         String   @id @default(cuid())
+  id         String    @id @default(cuid())
   appId      String
   platform   String
   url        String
   /// texto opcional; si falta se deduce del dominio (Google Play, App Store…)
   label      String?
-  order      Int      @default(0)
-  clickCount Int      @default(0)
-  createdAt  DateTime @default(now())
-  app        App      @relation(fields: [appId], references: [id], onDelete: Cascade)
+  order      Int       @default(0)
+  clickCount Int       @default(0)
+  /// comprobación diaria: días seguidos fallando (con 3 deja de mostrarse en la ficha)
+  failures   Int       @default(0)
+  lastError  String?
+  checkedAt  DateTime?
+  createdAt  DateTime  @default(now())
+  app        App       @relation(fields: [appId], references: [id], onDelete: Cascade)
 
   @@index([appId])
 }

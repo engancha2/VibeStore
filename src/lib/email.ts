@@ -106,6 +106,40 @@ export async function sendReportEmail(to: string, appName: string, reason: strin
   });
 }
 
+/** Aviso de la comprobación diaria: descargas caídas, app ocultada o app recuperada */
+export async function sendAppHealthEmail(to: string, appName: string, kind: "warning" | "hidden" | "restored", errors: string[], url: string) {
+  const list = errors.length
+    ? `<ul style="color:#d4d4d8;line-height:1.6;padding-left:18px">${errors
+        .slice(0, 8)
+        .map((e) => `<li>${escapeHtml(e)}</li>`)
+        .join("")}</ul>`
+    : "";
+  const content = {
+    warning: {
+      subject: `⚠️ Las descargas de ${appName} no funcionan`,
+      title: `No hemos podido abrir las descargas de ${appName}`,
+      body:
+        p("En la comprobación diaria de hoy no ha funcionado ninguna de las descargas de tu app:") +
+        list +
+        p("Si sigue así 3 días seguidos, la ocultaremos del catálogo hasta que vuelvan a funcionar. Revisa los enlaces en tu panel."),
+    },
+    hidden: {
+      subject: `${appName} se ha ocultado del catálogo`,
+      title: `Hemos ocultado ${appName}`,
+      body:
+        p("Sus descargas llevan varios días sin funcionar:") +
+        list +
+        p("En cuanto vuelvan a funcionar (o cambies los enlaces), la volveremos a publicar automáticamente en la siguiente comprobación."),
+    },
+    restored: {
+      subject: `${appName} vuelve a estar publicada`,
+      title: `${appName} vuelve a estar en el catálogo`,
+      body: p("Sus descargas vuelven a funcionar, así que la hemos publicado de nuevo. ¡Gracias por mantenerla al día!"),
+    },
+  }[kind];
+  return sendEmail({ to, subject: content.subject, html: await layout(content.title, content.body + button(url, "Abrir mi app")) });
+}
+
 export async function sendAppReviewedEmail(to: string, appName: string, approved: boolean, reason: string | null, url: string) {
   return sendEmail({
     to,
