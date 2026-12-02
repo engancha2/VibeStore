@@ -1,15 +1,15 @@
 node_modules
 .next
 /out/
-build
+/build/
 *.tsbuildinfo
 next-env.d.ts
 
 # entorno y datos locales
 .env
 .env.local
-.pgdata
-uploads
+/.pgdata/
+/uploads/
 
 npm-debug.log*
 .DS_Store
